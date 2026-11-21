@@ -38,6 +38,7 @@ func wantErr(t *testing.T, name string, err error, bad bool) {
 }
 
 func TestPhaseCycle(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(21)
 	lg.UserTeamID = 2
 	lg.StartSeason()

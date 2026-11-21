@@ -15,6 +15,7 @@ func bestOfListed(p *Player) int {
 }
 
 func TestMovedAndUnmovedOverall(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	lg.UserTeamID = 0
 	for _, tm := range lg.Teams {
@@ -67,6 +68,7 @@ func TestMovedAndUnmovedOverall(t *testing.T) {
 }
 
 func TestSetPositions(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	lg.UserTeamID = 0
 	own := lg.Teams[0].Roster[0]

@@ -30,6 +30,7 @@ func rewriteVersion(t *testing.T, path string, v any) {
 }
 
 func TestSaveRoundTrip(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	path := filepath.Join(t.TempDir(), "league.json")
 	if err := lg.Save(path); err != nil {
@@ -51,6 +52,7 @@ func TestSaveRoundTrip(t *testing.T) {
 }
 
 func TestLoadOldSaveWithoutVersion(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "league.json")
 	if err := GenerateLeague(7).Save(path); err != nil {
 		t.Fatal(err)
@@ -66,6 +68,7 @@ func TestLoadOldSaveWithoutVersion(t *testing.T) {
 }
 
 func TestLoadNewerSaveFails(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "league.json")
 	if err := GenerateLeague(7).Save(path); err != nil {
 		t.Fatal(err)
@@ -77,6 +80,7 @@ func TestLoadNewerSaveFails(t *testing.T) {
 }
 
 func TestLoadVersion2SaveGetsContracts(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	for _, tm := range lg.Teams {
 		for _, p := range tm.Roster {

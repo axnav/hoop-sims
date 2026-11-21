@@ -7,6 +7,7 @@ import (
 )
 
 func TestSaveLoadRoundTrip(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "saves", "league.json")
 	a := GenerateLeague(7)
 	a.UserTeamID = 4
@@ -30,6 +31,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 }
 
 func TestSteppedDraftAndHistory(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	lg.UserTeamID = 5
 	lg.StartSeason()

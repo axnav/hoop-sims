@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // RealTuning holds every tunable number of the stats -> ratings formula.
@@ -162,7 +163,42 @@ type realData struct {
 	ped    *pedigree                  // pick-band table, measured on first use (realprospect.go)
 }
 
+// csvKey identifies one version of a file: a changed file is read again.
+type csvKey struct {
+	path string
+	size int64
+	mod  int64
+}
+
+var (
+	csvMu    sync.Mutex
+	csvCache = map[csvKey][]map[string]string{}
+)
+
+// readCSV returns the parsed rows of a CSV file. Results are cached for the
+// life of the process (keyed by path, size and modification time), so a run
+// that builds many real leagues parses each file once. Callers must treat
+// the returned rows as read-only.
 func readCSV(path string) ([]map[string]string, error) {
+	st, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	k := csvKey{path, st.Size(), st.ModTime().UnixNano()}
+	csvMu.Lock()
+	defer csvMu.Unlock()
+	if rows, ok := csvCache[k]; ok {
+		return rows, nil
+	}
+	rows, err := readCSVFile(path)
+	if err != nil {
+		return nil, err
+	}
+	csvCache[k] = rows
+	return rows, nil
+}
+
+func readCSVFile(path string) ([]map[string]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err

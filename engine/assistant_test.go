@@ -17,6 +17,7 @@ func realSalaryLeague(seed uint64) *League {
 }
 
 func TestNeedsMatchDirection(t *testing.T) {
+	t.Parallel()
 	lg := realSalaryLeague(3)
 	for tid := range lg.Teams {
 		n := lg.NeedsOf(tid)
@@ -49,6 +50,7 @@ func TestNeedsMatchDirection(t *testing.T) {
 }
 
 func TestNeedsSeeThinPosition(t *testing.T) {
+	t.Parallel()
 	lg := realSalaryLeague(3)
 	// Make team 5 thin at center: nobody there can play it.
 	for _, p := range lg.Teams[5].Roster {
@@ -101,6 +103,10 @@ func checkTake(t *testing.T, lg *League, r TakeResult) {
 }
 
 func TestWhatWouldItTakeAccepted(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	total, possible := 0, 0
 	for _, seed := range []uint64{1, 2, 3} {
 		for _, halve := range []bool{false, true} {
@@ -138,6 +144,7 @@ func TestWhatWouldItTakeAccepted(t *testing.T) {
 
 // A suggested package, proposed as is, goes through.
 func TestWhatWouldItTakeExecutes(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(5)
 	target := sortedByOvr(lg.Teams[9])[3]
 	r, err := lg.WhatWouldItTake(target.ID)
@@ -154,6 +161,7 @@ func TestWhatWouldItTakeExecutes(t *testing.T) {
 }
 
 func TestWhatWouldItTakeImpossible(t *testing.T) {
+	t.Parallel()
 	// A franchise player on a weak team, user has little.
 	lg := tradeLeague(6)
 	star := sortedByOvr(lg.Teams[4])[0]
@@ -217,6 +225,7 @@ func TestWhatWouldItTakeImpossible(t *testing.T) {
 }
 
 func TestWhatWouldItTakeSkipsOwnCore(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(8)
 	cf := lg.contendFactors()
 	core := lg.untouchables(0, cf)
@@ -265,6 +274,7 @@ func advice(rows []AdvisorRow, id int) AdvisorRow {
 }
 
 func TestAdvisor(t *testing.T) {
+	t.Parallel()
 	lg := realSalaryLeague(9)
 	// the user runs the weakest team
 	weak := 0
@@ -324,6 +334,7 @@ func TestAdvisor(t *testing.T) {
 }
 
 func TestAdvisorContenderKeepsVeteran(t *testing.T) {
+	t.Parallel()
 	lg := realSalaryLeague(9)
 	strong := 0
 	for i := range lg.Teams {
@@ -344,6 +355,7 @@ func TestAdvisorContenderKeepsVeteran(t *testing.T) {
 // On draft night the packages still pass the real rules (expiring contracts
 // and used picks are never part of one).
 func TestWhatWouldItTakeDraftNight(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(11)
 	n := 0
 	for _, tid := range []int{3, 8, 15} {

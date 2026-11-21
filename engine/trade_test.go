@@ -57,6 +57,7 @@ func checkConsistent(t *testing.T, lg *League, total int) {
 }
 
 func TestTradeAcceptRefuse(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(11)
 	for i := 0; i < 8; i++ {
 		lg.FreeAgents = append(lg.FreeAgents, GenerateRookie(NewRNG(uint64(i)), 90000+i, 2025))
@@ -124,6 +125,7 @@ func TestTradeAcceptRefuse(t *testing.T) {
 }
 
 func TestTradeWindow(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(3)
 	if ok, _ := TradeWindowOpen(lg); !ok {
 		t.Fatal("closed at start")
@@ -155,6 +157,7 @@ func TestTradeWindow(t *testing.T) {
 }
 
 func TestTradeSaveLoad(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(5)
 	mine, theirs := sortedByOvr(lg.Teams[0]), sortedByOvr(lg.Teams[7])
 	theirs[12].Contract.Salary = mine[0].Contract.Salary // salaries must match for the trade to be legal
@@ -183,6 +186,7 @@ func TestTradeSaveLoad(t *testing.T) {
 }
 
 func TestAITradesDeterministicAndLegal(t *testing.T) {
+	t.Parallel()
 	run := func() ([]TradeResult, *League) {
 		lg := tradeLeague(21)
 		var all []TradeResult
@@ -206,6 +210,10 @@ func TestAITradesDeterministicAndLegal(t *testing.T) {
 }
 
 func TestTradesWithSeasons(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	lg := GenerateLeague(8)
 	lg.Season = lg.StartSeason()
 	n := 0
@@ -221,6 +229,7 @@ func TestTradesWithSeasons(t *testing.T) {
 }
 
 func TestRealTrades(t *testing.T) {
+	t.Parallel()
 	lg := realLeagueOrSkip(t, 2)
 	lg.UserTeamID = 0
 	lg.Season = lg.StartSeason()
@@ -238,6 +247,7 @@ func TestRealTrades(t *testing.T) {
 }
 
 func TestTradeValueExamples(t *testing.T) {
+	t.Parallel()
 	mk := func(ovr, pot, age int) *Player {
 		p := &Player{Age: age, Pos: SF, Potential: pot}
 		p.Ratings = Ratings{ovr, ovr, ovr, ovr, ovr, ovr, ovr}

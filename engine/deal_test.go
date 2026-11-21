@@ -29,6 +29,7 @@ func wantProblem(t *testing.T, lg *League, d Deal, sub string) {
 }
 
 func TestDealValidation(t *testing.T) {
+	t.Parallel()
 	lg := dealLeague()
 	mine, theirs := sortedByOvr(lg.Teams[0]), sortedByOvr(lg.Teams[5])
 	other := sortedByOvr(lg.Teams[7])
@@ -56,6 +57,7 @@ func TestDealValidation(t *testing.T) {
 }
 
 func TestDealPickForPlayer(t *testing.T) {
+	t.Parallel()
 	lg := dealLeague()
 	theirs := sortedByOvr(lg.Teams[5])
 	y := lg.Year
@@ -80,6 +82,7 @@ func TestDealPickForPlayer(t *testing.T) {
 }
 
 func TestDealThreeTeams(t *testing.T) {
+	t.Parallel()
 	lg := dealLeague()
 	total := 30*RosterSize + len(lg.FreeAgents)
 	m0, m5, m7 := sortedByOvr(lg.Teams[0]), sortedByOvr(lg.Teams[5]), sortedByOvr(lg.Teams[7])
@@ -126,6 +129,7 @@ func TestDealThreeTeams(t *testing.T) {
 }
 
 func TestDealMatchesEvaluateTrade(t *testing.T) {
+	t.Parallel()
 	lg := dealLeague()
 	r := NewRNG(5)
 	accepts, refuses := 0, 0
@@ -169,6 +173,7 @@ func TestDealMatchesEvaluateTrade(t *testing.T) {
 }
 
 func TestPickValueOrdering(t *testing.T) {
+	t.Parallel()
 	// weaker original team (low contend) means an earlier slot, worth more
 	if !(PickValueFor(1, 0, 0.0, 0.5) > PickValueFor(1, 0, 0.5, 0.5) && PickValueFor(1, 0, 0.5, 0.5) > PickValueFor(1, 0, 1.0, 0.5)) {
 		t.Fatal("earlier slot should be worth more")
@@ -193,6 +198,7 @@ func TestPickValueOrdering(t *testing.T) {
 }
 
 func TestDealDeterministic(t *testing.T) {
+	t.Parallel()
 	lg := dealLeague()
 	theirs := sortedByOvr(lg.Teams[5])
 	d := Deal{[]Move{pk(0, 5, lg.Year, 1, 0), pl(5, 0, theirs[4].ID)}}

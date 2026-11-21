@@ -14,6 +14,7 @@ func teamPoints(lg *League) int {
 }
 
 func TestNoInjuriesDeterministic(t *testing.T) {
+	t.Parallel()
 	run := func() *League {
 		lg := GenerateLeague(5)
 		lg.Options.NoInjuries = true
@@ -35,6 +36,7 @@ func TestNoInjuriesDeterministic(t *testing.T) {
 }
 
 func TestInjuriesSameSeedSameResult(t *testing.T) {
+	t.Parallel()
 	run := func() (int, int) {
 		lg := GenerateLeague(5)
 		lg.StartSeason()
@@ -49,6 +51,7 @@ func TestInjuriesSameSeedSameResult(t *testing.T) {
 }
 
 func TestInjuredSitsAndHeals(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(8)
 	lg.Options.NoInjuries = true
 	lg.StartSeason()
@@ -77,6 +80,7 @@ func TestInjuredSitsAndHeals(t *testing.T) {
 }
 
 func TestInjuryRates(t *testing.T) {
+	t.Parallel()
 	serious := 0
 	for _, seed := range []uint64{1, 2} {
 		lg := GenerateLeague(seed)
@@ -119,6 +123,7 @@ func TestSeriousInjuryDropsRatings(t *testing.T) {
 }
 
 func TestManyInjuredStillPlays(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(4)
 	tm := lg.Teams[0]
 	for _, p := range tm.Roster[:11] {
@@ -137,6 +142,7 @@ func TestManyInjuredStillPlays(t *testing.T) {
 }
 
 func TestOffseasonClearsInjuries(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(6)
 	lg.StartSeason()
 	lg.SimRegularSeason()
@@ -158,6 +164,7 @@ func TestOffseasonClearsInjuries(t *testing.T) {
 }
 
 func TestSaveKeepsInjury(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	lg.Teams[2].Roster[3].Injury = &Injury{Name: "Sore knee", GamesLeft: 4}
 	path := filepath.Join(t.TempDir(), "l.json")

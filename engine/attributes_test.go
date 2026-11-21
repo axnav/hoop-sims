@@ -44,6 +44,7 @@ func gamesDigest() (pts, wins, ovr string) {
 }
 
 func TestAttributesDoNotChangeGames(t *testing.T) {
+	t.Parallel()
 	pts, wins, ovr := gamesDigest()
 	t.Logf("DIGEST pts=%s wins=%s ovr=%s", pts, wins, ovr)
 	// Recorded on the code before attributes existed (GenerateLeague(7)).
@@ -70,6 +71,7 @@ func checkAttrSet(t *testing.T, p *Player) {
 }
 
 func TestAttributeWeightsAndOffsets(t *testing.T) {
+	t.Parallel()
 	var gs [7]float64
 	for i, w := range AttrTuning.Weights {
 		gs[attrKeys[i].GroupIdx] += w
@@ -105,6 +107,7 @@ func TestAttributeWeightsAndOffsets(t *testing.T) {
 }
 
 func TestAttributeShapeByPosition(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	var dunk, speed [5]float64
 	var cnt [5]float64
@@ -123,6 +126,7 @@ func TestAttributeShapeByPosition(t *testing.T) {
 }
 
 func TestAttributesDeterministic(t *testing.T) {
+	t.Parallel()
 	a, b := GenerateLeague(9), GenerateLeague(9)
 	for i, p := range a.allPlayers() {
 		q := b.allPlayers()[i]
@@ -135,6 +139,7 @@ func TestAttributesDeterministic(t *testing.T) {
 // A version 4 save has no attribute fields: load must give everyone a set,
 // the same as the fictional rule, and a round trip keeps them.
 func TestLoadVersion4SaveGetsAttributes(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	want := map[int]Player{}
 	for _, p := range lg.allPlayers() {

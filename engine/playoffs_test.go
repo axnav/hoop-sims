@@ -15,6 +15,7 @@ func readyLeague(seed uint64, user int) *League {
 }
 
 func TestPlayoffStepEquivalence(t *testing.T) {
+	t.Parallel()
 	a := readyLeague(11, 3)
 	b := readyLeague(11, 3)
 	if err := a.SimPlayoffs(); err != nil {
@@ -51,6 +52,7 @@ func TestPlayoffStepEquivalence(t *testing.T) {
 }
 
 func TestSaveLoadMidPlayoffs(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "l.json")
 	a := readyLeague(5, 7)
 	a.StartPlayoffs()
@@ -72,6 +74,7 @@ func TestSaveLoadMidPlayoffs(t *testing.T) {
 }
 
 func TestRecordingDoesNotChangeGame(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(2)
 	x := SimGameRec(NewRNG(9), lg.Teams[1], lg.Teams[2], false)
 	y := SimGameRec(NewRNG(9), lg.Teams[1], lg.Teams[2], true)
@@ -86,6 +89,7 @@ func TestRecordingDoesNotChangeGame(t *testing.T) {
 
 // Replaying the events must rebuild the box score exactly (mirrors the JS viewer).
 func TestEventsRebuildBox(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(4)
 	for seed := uint64(1); seed <= 20; seed++ {
 		res := SimGameRec(NewRNG(seed), lg.Teams[3], lg.Teams[8], true)

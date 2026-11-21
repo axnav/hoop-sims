@@ -20,6 +20,7 @@ func realLeagueOrSkip(t *testing.T, seed uint64) *League {
 }
 
 func TestRealLeagueShape(t *testing.T) {
+	t.Parallel()
 	lg := realLeagueOrSkip(t, 1)
 	if len(lg.Teams) != 30 {
 		t.Fatalf("teams = %d", len(lg.Teams))
@@ -74,6 +75,7 @@ func TestRealLeagueShape(t *testing.T) {
 }
 
 func TestRealLeagueSeasonDeterministic(t *testing.T) {
+	t.Parallel()
 	a := realLeagueOrSkip(t, 7)
 	b := realLeagueOrSkip(t, 7)
 	for _, lg := range []*League{a, b} {
@@ -111,6 +113,9 @@ func realPotentials(lg *League) map[string][2]int {
 }
 
 func TestPotentialBlur(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
 	old := RealTuning.PotentialBlurSD
 	defer func() { RealTuning.PotentialBlurSD = old }()
 
@@ -171,6 +176,7 @@ func TestPotentialBlur(t *testing.T) {
 }
 
 func TestRealTeamAbbrevsCoverEverySeason(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat(realDir); err != nil {
 		t.Skip("real data not present")
 	}
@@ -226,6 +232,7 @@ func TestRealTeamAbbrevsCoverEverySeason(t *testing.T) {
 }
 
 func TestRealLeagueSeasonInvalid(t *testing.T) {
+	t.Parallel()
 	for _, s := range []int{0, 1990, 2010, 2027, 3000} {
 		if _, err := NewRealLeagueSeason(realDir, 1, s); err == nil {
 			t.Fatalf("season %d accepted", s)
@@ -234,6 +241,10 @@ func TestRealLeagueSeasonInvalid(t *testing.T) {
 }
 
 func TestRealLeagueEverySeasonBuilds(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	if _, err := os.Stat(realDir); err != nil {
 		t.Skip("real data not present")
 	}
@@ -269,6 +280,7 @@ func TestRealLeagueEverySeasonBuilds(t *testing.T) {
 }
 
 func TestRealCeilingBlend(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat(realDir); err != nil {
 		t.Skip("real data not present")
 	}

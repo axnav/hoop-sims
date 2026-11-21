@@ -8,6 +8,7 @@ import (
 )
 
 func TestProgressRecordsDevChange(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	p := lg.Teams[0].Roster[0]
 	if p.Dev != nil {

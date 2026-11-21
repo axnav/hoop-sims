@@ -25,6 +25,7 @@ func pedFixtureRows() []pedRow {
 }
 
 func TestPedigreeFitFixture(t *testing.T) {
+	t.Parallel()
 	edges := []int{2, 10, 60}
 	pg := fitPedigree(pedFixtureRows(), edges)
 	if len(pg.bands) != 3 || pg.bands[0].n != 6 || pg.bands[1].n != 6 || pg.bands[2].n != 6 {
@@ -52,6 +53,7 @@ func TestPedigreeFitFixture(t *testing.T) {
 }
 
 func TestCeilingNeverBelowShownPeakOrOverall(t *testing.T) {
+	t.Parallel()
 	for _, w := range []float64{0, 0.3, 0.9} {
 		for _, shown := range []int{60, 80} {
 			for _, ovr := range []int{50, 70} {
@@ -96,6 +98,7 @@ func pedFixtureData() *realData {
 }
 
 func TestPedigreeCeilingDeterministicAndVaries(t *testing.T) {
+	t.Parallel()
 	d := pedFixtureData()
 	if d.pedigreePeak(5, "a", 20) != d.pedigreePeak(5, "a", 20) {
 		t.Fatal("same seed and player must give the same draw")
@@ -130,6 +133,7 @@ func TestPedigreeCeilingDeterministicAndVaries(t *testing.T) {
 }
 
 func TestShiftToOverall(t *testing.T) {
+	t.Parallel()
 	rt := Ratings{50, 50, 50, 50, 50, 50, 50}
 	got := shiftToOverall(rt, PG, nil, 70)
 	if o := overallOfRatings(got, PG, nil); o < 69 || o > 71 {
@@ -138,6 +142,7 @@ func TestShiftToOverall(t *testing.T) {
 }
 
 func TestRealTopPicksGetHighCeilings(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat(realDir); err != nil {
 		t.Skip("real data not present")
 	}

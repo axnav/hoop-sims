@@ -7,6 +7,7 @@ import (
 )
 
 func TestOwnerAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)

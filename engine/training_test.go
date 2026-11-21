@@ -7,6 +7,7 @@ import (
 )
 
 func TestAptitudeDeterministicAndSpread(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	var slow, normal, fast, n float64
 	for _, p := range lg.allPlayers() {
@@ -38,6 +39,7 @@ func TestAptitudeDeterministicAndSpread(t *testing.T) {
 }
 
 func TestReweightKeepsTotalAndDecline(t *testing.T) {
+	t.Parallel()
 	d := [NumRatings]float64{3, 1, 2, -1.5, 0, 4, -0.5}
 	w := [NumRatings]float64{2, 0.5, 1, 3, 1, 0.5, 2}
 	before := d
@@ -66,6 +68,7 @@ func youngPlayer(id int) *Player {
 }
 
 func TestUnitWeightsEqualOldBehaviour(t *testing.T) {
+	t.Parallel()
 	ones := [NumRatings]float64{1, 1, 1, 1, 1, 1, 1}
 	for s := uint64(0); s < 300; s++ {
 		for _, age := range []int{20, 24, 28, 33} {
@@ -81,6 +84,7 @@ func TestUnitWeightsEqualOldBehaviour(t *testing.T) {
 }
 
 func TestDeclineUnaffectedByWeights(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	for s := uint64(0); s < 300; s++ {
 		a, b := youngPlayer(901), youngPlayer(901)
@@ -95,6 +99,7 @@ func TestDeclineUnaffectedByWeights(t *testing.T) {
 }
 
 func TestFocusMovesGrowthNotTotal(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	run := func(f Focus) (fav, other, total float64) {
 		for s := uint64(0); s < 600; s++ {
@@ -127,6 +132,7 @@ func TestFocusMovesGrowthNotTotal(t *testing.T) {
 }
 
 func TestInSeasonFocusMovesGrowth(t *testing.T) {
+	t.Parallel()
 	run := func(f Focus) (fav, total float64) {
 		lg := GenerateLeague(3)
 		lg.StartSeason()
@@ -170,6 +176,7 @@ func TestInSeasonFocusMovesGrowth(t *testing.T) {
 }
 
 func TestSetFocus(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	p := lg.Teams[1].Roster[0]
 	if err := lg.SetFocus(1, p.ID, FocusDefense); err != nil || p.Focus != FocusDefense {
@@ -199,6 +206,7 @@ func TestSetFocus(t *testing.T) {
 }
 
 func TestFocusSavedAndOldSaveLoads(t *testing.T) {
+	t.Parallel()
 	p := youngPlayer(903)
 	b, _ := json.Marshal(p)
 	if strings.Contains(string(b), `"Focus"`) {
@@ -217,6 +225,7 @@ func TestFocusSavedAndOldSaveLoads(t *testing.T) {
 }
 
 func TestAutoFocusAndView(t *testing.T) {
+	t.Parallel()
 	p := youngPlayer(904)
 	p.Pos = C
 	p.Ratings = Ratings{Inside: 40, Mid: 60, Three: 60, Playmaking: 60, Rebounding: 70, Defense: 70, Athleticism: 70}

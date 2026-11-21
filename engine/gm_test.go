@@ -54,6 +54,10 @@ func gmYear(lg *League) {
 func allOn() GMAuto { return GMAuto{true, true, true, true, true, true} }
 
 func TestGMZeroValueChangesNothing(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	a, b := gmLeague(3), gmLeague(3)
 	b.SetGMPlan("balanced")
 	b.SetGMAuto(GMAuto{})
@@ -75,6 +79,7 @@ func TestGMZeroValueChangesNothing(t *testing.T) {
 }
 
 func TestGMOldSaveLoads(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(4)
 	lg.SimDays(5)
 	path := filepath.Join(t.TempDir(), "old.json")
@@ -100,6 +105,7 @@ func TestGMOldSaveLoads(t *testing.T) {
 }
 
 func TestGMPlanAndSettings(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(1)
 	for _, k := range []string{"", "balanced", "win_now", "rebuild"} {
 		if !ValidGMPlan(k) {
@@ -166,6 +172,7 @@ func applyEach(t *testing.T, lg *League, area string) int {
 }
 
 func TestGMLineup(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(2)
 	if applyEach(t, lg, GMAreaLineup) != 0 {
 		t.Fatal("an automatic lineup needs no suggestion")
@@ -209,6 +216,7 @@ func TestGMLineup(t *testing.T) {
 }
 
 func TestGMTraining(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(2)
 	for _, p := range lg.Teams[0].Roster {
 		p.Focus = FocusBody
@@ -237,6 +245,7 @@ func atoi(s string) int {
 }
 
 func TestGMContracts(t *testing.T) {
+	t.Parallel()
 	sawResign, sawExtend := false, false
 	for seed := uint64(1); seed <= 6 && !(sawResign && sawExtend); seed++ {
 		lg := gmLeague(seed)
@@ -266,6 +275,7 @@ func TestGMContracts(t *testing.T) {
 }
 
 func TestGMPlanTiltsResign(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(2)
 	lg.SimRegularSeason()
 	lg.SimPlayoffs()
@@ -290,6 +300,7 @@ func TestGMPlanTiltsResign(t *testing.T) {
 }
 
 func TestGMReleaseMakesRoom(t *testing.T) {
+	t.Parallel()
 	found := false
 	for seed := uint64(1); seed <= 8 && !found; seed++ {
 		lg := gmLeague(seed)
@@ -325,6 +336,10 @@ func TestGMReleaseMakesRoom(t *testing.T) {
 }
 
 func TestGMFreeAgency(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	for _, plan := range []string{"", "win_now", "rebuild"} {
 		saw := 0
 		for seed := uint64(1); seed <= 4; seed++ {
@@ -348,6 +363,7 @@ func TestGMFreeAgency(t *testing.T) {
 }
 
 func TestGMDraftUsesScoutingOnly(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(5)
 	lg.SimRegularSeason()
 	lg.SimPlayoffs()
@@ -421,6 +437,7 @@ func itoa(n int) string {
 }
 
 func TestGMTrades(t *testing.T) {
+	t.Parallel()
 	saw := 0
 	for seed := uint64(1); seed <= 6 && saw < 2; seed++ {
 		for _, plan := range []string{"", "win_now", "rebuild"} {
@@ -478,6 +495,7 @@ func userTransactions(lg *League) int {
 }
 
 func TestGMAutoFullCycle(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(2)
 	lg.SetGMPlan("balanced")
 	lg.SetGMAuto(allOn())
@@ -527,6 +545,7 @@ func TestGMAutoFullCycle(t *testing.T) {
 }
 
 func TestGMAutoOffseasonPath(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(3)
 	lg.SetGMAuto(allOn())
 	lg.SimRegularSeason()
@@ -538,6 +557,7 @@ func TestGMAutoOffseasonPath(t *testing.T) {
 }
 
 func TestGMTradeAlerts(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(1)
 	lg.SetGMAuto(GMAuto{TradeAlerts: true})
 	alerts := 0
@@ -564,6 +584,7 @@ func TestGMTradeAlerts(t *testing.T) {
 }
 
 func TestGMLogCap(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(1)
 	for i := 0; i < GMTuning.LogKeep+50; i++ {
 		lg.gmLog(GMAreaLineup, "entry "+itoa(i), true)
@@ -575,6 +596,7 @@ func TestGMLogCap(t *testing.T) {
 }
 
 func TestGMDeterministic(t *testing.T) {
+	t.Parallel()
 	run := func() []byte {
 		lg := gmLeague(6)
 		lg.SetGMPlan("rebuild")
@@ -589,6 +611,7 @@ func TestGMDeterministic(t *testing.T) {
 }
 
 func TestGMCountsMatch(t *testing.T) {
+	t.Parallel()
 	lg := gmLeague(2)
 	lg.SimDays(5)
 	total, by := lg.GMCounts()
@@ -630,6 +653,7 @@ func autoNoAlerts() GMAuto {
 // releases a player, so there the "release and offer" idea must be shown for
 // the owner to click, and the automatic offers come once spots are open.
 func TestGMAutoFreeAgencyMakesOffersAndSigns(t *testing.T) {
+	t.Parallel()
 	lg := gmTeamLeague(2, 3)
 	lg.SetGMPlan("balanced")
 	lg.SetGMAuto(autoNoAlerts())
@@ -700,6 +724,10 @@ func TestGMAutoFreeAgencyMakesOffersAndSigns(t *testing.T) {
 // one step (offer and release the weakest player), it is the engine's own
 // upgrade rule, and applying it opens the spot and puts the offer out.
 func TestGMFullRosterOffersWithRelease(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	found := 0
 	for seed := uint64(1); seed <= 8; seed++ {
 		lg := gmTeamLeague(seed, 0)
@@ -765,6 +793,10 @@ func gmHasPrefix(lg *League, prefix string) bool {
 // No upgrade trade ("trade:get") for plan rebuild, nor for a team whose
 // direction is seller or rebuilding, whatever the plan.
 func TestGMNoUpgradeWhenRebuilding(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	weak := 0
 	for seed := uint64(1); seed <= 3; seed++ {
 		for tid := 0; tid < 30; tid += 3 {
@@ -792,6 +824,10 @@ func TestGMNoUpgradeWhenRebuilding(t *testing.T) {
 // or re-sign, at most UpgradeMaxCore of the five best by value, at most one
 // first-round pick (balanced), and a target of a fitting age.
 func TestGMUpgradePackageLimits(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	seen := 0
 	for seed := uint64(1); seed <= 4; seed++ {
 		for tid := 0; tid < 30; tid++ {
@@ -870,6 +906,10 @@ func TestGMUpgradePackageLimits(t *testing.T) {
 // A player in a sell idea gets no extension or re-signing suggestion, in any
 // plan, in season or in the offseason.
 func TestGMSellAndExtendNeverTogether(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	sells := 0
 	for seed := uint64(1); seed <= 4; seed++ {
 		for _, tid := range []int{0, 5, 11, 17, 23} {

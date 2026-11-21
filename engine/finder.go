@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"sort"
+	"sync/atomic"
 )
 
 // The trade finder: the user picks some of his own players and draft picks and
@@ -425,13 +426,13 @@ func (lg *League) findForTeam(tid int, give []Asset, givePlayers []*Player, give
 		for _, i := range c.ks[:c.nk] {
 			recv = append(recv, pool[i].a)
 		}
-		finderSalaryChecks++
+		finderSalaryChecks.Add(1)
 		if !salaryFits(userPay, givePlayers, out) || !salaryFits(teamPay, out, givePlayers) {
 			salaryFail = true
 			continue
 		}
 		tries++
-		finderEvals++
+		finderEvals.Add(1)
 		offer := FindOffer{Team: tid, Receive: recv}
 		if v := evaluateDealBase(lg, offer.Deal(user, give), user); !v.Valid || !v.Accept {
 			continue
@@ -450,7 +451,7 @@ func (lg *League) findForTeam(tid int, give []Asset, givePlayers []*Player, give
 
 // finderEvals and finderSalaryChecks count the full deal evaluations and salary checks made by FindOffers (read by a test
 // that guards against a slowdown on any machine; the finder is single-threaded per call).
-var finderEvals, finderSalaryChecks int
+var finderEvals, finderSalaryChecks atomic.Int64
 
 // salaryFits is salaryProblem(tid, out, in) == nil without building the message;
 // payroll is Payroll(tid), taken once per team by the caller.

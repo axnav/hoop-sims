@@ -3,6 +3,7 @@ package engine
 import "testing"
 
 func TestDeterminism(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	a := SimGame(NewRNG(42), lg.Teams[0], lg.Teams[1])
 	b := SimGame(NewRNG(42), lg.Teams[0], lg.Teams[1])
@@ -12,6 +13,7 @@ func TestDeterminism(t *testing.T) {
 }
 
 func TestInvariants(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	r := NewRNG(5)
 	for i := 0; i < 200; i++ {
@@ -38,6 +40,7 @@ func TestInvariants(t *testing.T) {
 }
 
 func TestLeagueAverages(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	r := NewRNG(1)
 	var pts, fgm, fga, tpm, tpa, ftm, fta, reb, ast, tov, hw int

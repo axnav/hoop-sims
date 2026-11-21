@@ -13,6 +13,7 @@ func testPlayer(ovr, age, pot int) *Player {
 }
 
 func TestMarketSalary(t *testing.T) {
+	t.Parallel()
 	prev := 0
 	for o := 25; o <= 99; o++ {
 		s := MarketSalary(testPlayer(o, 27, o))
@@ -55,6 +56,7 @@ func avgPayroll(lg *League) (avg float64, high, overCap, overTax, overCeil int) 
 }
 
 func TestInitialContracts(t *testing.T) {
+	t.Parallel()
 	for seed := uint64(1); seed <= 3; seed++ {
 		lg := GenerateLeague(seed)
 		avg, high, _, overTax, _ := avgPayroll(lg)
@@ -87,6 +89,7 @@ func TestInitialContracts(t *testing.T) {
 }
 
 func TestSigningRules(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	tid := 4
 	pay := lg.Payroll(tid)
@@ -152,6 +155,7 @@ func TestSigningRules(t *testing.T) {
 }
 
 func TestRookieScale(t *testing.T) {
+	t.Parallel()
 	first, last, second := RookieContract(1, 1), RookieContract(30, 1), RookieContract(31, 2)
 	if first.Salary != Cap.RookieTop || last.Salary != Cap.RookieLastFirst || first.Years != 4 {
 		t.Errorf("first %+v last %+v", first, last)
@@ -186,6 +190,7 @@ func TestRookieScale(t *testing.T) {
 }
 
 func TestTradeSalaryRules(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(11)
 	a, b := lg.Teams[0], lg.Teams[5]
 	// Put both teams well over the cap and make one side far bigger.
@@ -236,6 +241,7 @@ func TestTradeSalaryRules(t *testing.T) {
 }
 
 func TestContractValueAdjust(t *testing.T) {
+	t.Parallel()
 	others := []*Player{}
 	p := testPlayer(70, 27, 70)
 	base := tradeValue(p, 0.5, others)
@@ -259,6 +265,7 @@ func TestContractValueAdjust(t *testing.T) {
 }
 
 func TestOffseasonContracts(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(8)
 	lg.UserTeamID = 0
 	lg.StartSeason()
@@ -339,6 +346,7 @@ func TestOffseasonContracts(t *testing.T) {
 }
 
 func TestComputerReSign(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(9)
 	lg.UserTeamID = 0
 	lg.StartSeason()
@@ -368,6 +376,7 @@ func TestComputerReSign(t *testing.T) {
 
 // TestSixSeasons plays six seasons and reports payroll after each offseason.
 func TestSixSeasons(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	lg.UserTeamID = 0
 	var avgs []float64
@@ -436,6 +445,7 @@ func setPayroll(lg *League, tid, target int) {
 }
 
 func TestMidLevelException(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	tid := 4
 	tm := lg.Teams[tid]

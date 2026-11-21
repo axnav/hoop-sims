@@ -36,6 +36,7 @@ func TestNewsTrimmedAndIDsRise(t *testing.T) {
 }
 
 func TestNewsContentAndFilters(t *testing.T) {
+	t.Parallel()
 	lg := awardsFixture()
 	if len(lg.News) == 0 {
 		t.Fatal("no news in two seasons")

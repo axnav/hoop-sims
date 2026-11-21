@@ -5,6 +5,7 @@ import (
 )
 
 func TestNewsAndAwardsAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 3, "team": 2}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)

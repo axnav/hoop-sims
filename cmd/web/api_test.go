@@ -75,6 +75,7 @@ func (c *tc) checkNoImpact(path string, v any) {
 func num(v any) int { f, _ := v.(float64); return int(f) }
 
 func TestFlow(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("GET", "/api/state", nil, 409)
 	meta := c.call("GET", "/api/meta", nil, 200)
@@ -154,6 +155,7 @@ func TestFlow(t *testing.T) {
 func itoa(i int) string { b, _ := json.Marshal(i); return string(b) }
 
 func TestNoHiddenNumber(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 2, "team": 0}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)
@@ -173,6 +175,7 @@ func TestNoHiddenNumber(t *testing.T) {
 }
 
 func TestRealLeagueConferences(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	meta := c.call("GET", "/api/meta", nil, 200)
 	if meta["realAvailable"] != true {
@@ -296,6 +299,7 @@ func dealTeams(t *testing.T, v M) []any {
 }
 
 func TestTrades(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	if c.call("GET", "/api/trade/status", nil, 200)["open"] != true {
@@ -344,6 +348,7 @@ func TestTrades(t *testing.T) {
 }
 
 func TestDeals(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	if st := c.call("GET", "/api/trade/status", nil, 200); num(st["maxTeams"]) != 3 || num(st["maxPicks"]) != 4 {
@@ -413,6 +418,7 @@ func TestDeals(t *testing.T) {
 }
 
 func TestNegotiationAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	blk := c.call("GET", "/api/trade/block/3", nil, 200)
@@ -463,6 +469,7 @@ func TestNegotiationAPI(t *testing.T) {
 }
 
 func TestDeadlinePause(t *testing.T) {
+	t.Parallel()
 	for _, off := range []bool{false, true} {
 		c := newTC(t)
 		c.call("POST", "/api/new", M{"seed": 7, "team": 2}, 200)
@@ -487,6 +494,7 @@ func TestDeadlinePause(t *testing.T) {
 }
 
 func TestOfferFlow(t *testing.T) {
+	t.Parallel()
 	for seed := 1; seed <= 6; seed++ {
 		c := newTC(t)
 		c.call("POST", "/api/new", M{"seed": seed, "team": 3}, 200)
@@ -530,6 +538,7 @@ func TestOfferFlow(t *testing.T) {
 }
 
 func TestInjuriesAndCommissioner(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 11, "team": 2}, 200)
 
@@ -655,6 +664,7 @@ func TestInjuriesAndCommissioner(t *testing.T) {
 }
 
 func TestContractsInSeason(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	team := c.call("GET", "/api/team/3", nil, 200)
@@ -701,6 +711,7 @@ func TestContractsInSeason(t *testing.T) {
 }
 
 func TestReleaseInSeason(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	// a new league has no free agents; put one in the pool
@@ -757,6 +768,7 @@ func TestReleaseInSeason(t *testing.T) {
 }
 
 func TestDealSalaryRules(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	// team 4 is over the cap: it sends its cheapest player and takes my most expensive
@@ -795,6 +807,7 @@ func TestDealSalaryRules(t *testing.T) {
 }
 
 func TestContractsOffseason(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 7, "team": 3}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)
@@ -921,6 +934,7 @@ func toDraftEnd(c *tc) {
 }
 
 func TestFreeAgencyAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftEnd(c)
 	st := c.call("GET", "/api/state", nil, 200)
@@ -1089,6 +1103,7 @@ func TestFreeAgencyAPI(t *testing.T) {
 }
 
 func TestFinishWithoutFreeAgencyScreen(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftEnd(c)
 	st := c.call("POST", "/api/offseason/finish", nil, 200)
@@ -1101,6 +1116,7 @@ func TestFinishWithoutFreeAgencyScreen(t *testing.T) {
 }
 
 func TestLineup(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 7, "team": 3}, 200)
 	c.call("POST", "/api/options", M{"noInjuries": true}, 200)
@@ -1279,6 +1295,7 @@ func (c *tc) checkNoProspectTruth(rows []any) {
 }
 
 func TestDraftLotteryAndScouting(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftStart(c, 11)
 	d := c.call("GET", "/api/draft", nil, 200)
@@ -1328,6 +1345,7 @@ func TestDraftLotteryAndScouting(t *testing.T) {
 }
 
 func TestProspectSecrecy(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	leaked := false
 	for _, seed := range []int{11, 12, 13} {
@@ -1411,6 +1429,7 @@ func TestProspectSecrecy(t *testing.T) {
 }
 
 func TestScoutPointsRunOut(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftStart(c, 11)
 	d := c.call("GET", "/api/draft", nil, 200)
@@ -1436,6 +1455,7 @@ func TestScoutPointsRunOut(t *testing.T) {
 }
 
 func TestProspectAdminAndDrafted(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftStart(c, 11)
 	c.call("POST", "/api/options", M{"commissioner": true}, 200)
@@ -1460,6 +1480,7 @@ func TestProspectAdminAndDrafted(t *testing.T) {
 }
 
 func TestDevChangeAndLiveReplay(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 11, "team": 3}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)
@@ -1536,6 +1557,7 @@ func TestDevChangeAndLiveReplay(t *testing.T) {
 }
 
 func TestInSeasonDevAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 4, "team": 1}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)
@@ -1581,6 +1603,7 @@ func TestInSeasonDevAPI(t *testing.T) {
 }
 
 func TestTeamsListAndStatus(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 7, "team": 3}, 200)
 	valid := map[string]bool{"contender": true, "buyer": true, "seller": true, "rebuilding": true}
@@ -1621,6 +1644,7 @@ func TestTeamsListAndStatus(t *testing.T) {
 }
 
 func TestRestrictedAndExceptionAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftEnd(c)
 	lg := c.s.lg
@@ -1819,6 +1843,7 @@ func hasPhotoKey(v any) bool {
 }
 
 func TestPhotosFictional(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 5, "team": 3}, 200)
 	team := c.call("GET", "/api/team/3", nil, 200)
@@ -1836,6 +1861,7 @@ func TestPhotosFictional(t *testing.T) {
 }
 
 func TestPhotosReal(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 5, "team": 3}, 200)
 	dir := t.TempDir()
@@ -1882,6 +1908,7 @@ func TestPhotosReal(t *testing.T) {
 }
 
 func TestCleanArtist(t *testing.T) {
+	t.Parallel()
 	in := "File:Jason Kidd Nets coach.jpg: <a href=\"x\">Keith Allison</a>\nderivative work: Chrishmt0423"
 	if got, want := cleanArtist(in), "Keith Allison; derivative work: Chrishmt0423"; got != want {
 		t.Fatalf("cleanArtist = %q, want %q", got, want)
@@ -1889,6 +1916,7 @@ func TestCleanArtist(t *testing.T) {
 }
 
 func TestMotivationAndExtensionAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 9, "team": 3}, 200)
 	lg := c.s.lg
@@ -1994,6 +2022,7 @@ func TestMotivationAndExtensionAPI(t *testing.T) {
 }
 
 func TestMotivationOnFreeAgentRows(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	toDraftEnd(c)
 	ex := c.call("GET", "/api/contracts/expiring", nil, 200)
@@ -2022,6 +2051,7 @@ func TestMotivationOnFreeAgentRows(t *testing.T) {
 }
 
 func TestTrainingRoute(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	lg := c.s.lg
@@ -2094,6 +2124,7 @@ func TestTrainingRoute(t *testing.T) {
 }
 
 func TestBadgesAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	lg := c.s.lg
@@ -2252,6 +2283,7 @@ done:
 }
 
 func TestCoachAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 5, "team": 3}, 200)
 	c.call("POST", "/api/options", M{"noInjuries": true}, 200)
@@ -2365,6 +2397,7 @@ func TestCoachAPI(t *testing.T) {
 }
 
 func TestCoachHiringInOffseason(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 6, "team": 2}, 200)
 	c.call("POST", "/api/options", M{"noInjuries": true}, 200)
@@ -2426,6 +2459,7 @@ func TestCoachHiringInOffseason(t *testing.T) {
 }
 
 func TestMoraleAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 5, "team": 3}, 200)
 	lg := c.s.lg
@@ -2521,6 +2555,7 @@ func TestMoraleAPI(t *testing.T) {
 }
 
 func TestDraftNightAPI(t *testing.T) {
+	t.Parallel()
 	sawOffer := false
 	for seed := 1; seed <= 12 && !sawOffer; seed++ {
 		c := newTC(t)
@@ -2594,6 +2629,7 @@ func TestDraftNightAPI(t *testing.T) {
 }
 
 func TestPlayersSearch(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	lg := c.s.lg
@@ -2797,6 +2833,7 @@ func TestPlayersSearch(t *testing.T) {
 }
 
 func TestMetaRealSeasons(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	meta := c.call("GET", "/api/meta", nil, 200)
 	if meta["realAvailable"] != true {
@@ -2840,6 +2877,7 @@ func TestMetaRealSeasons(t *testing.T) {
 }
 
 func TestNewRealLeagueWithSeason(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	if c.call("GET", "/api/meta", nil, 200)["realAvailable"] != true {
 		t.Skip("real data absent")
@@ -2878,6 +2916,7 @@ func TestNewRealLeagueWithSeason(t *testing.T) {
 // The player page carries the 22 attributes and 7 tendencies, read-only; a
 // draft prospect carries neither.
 func TestPlayerAttributesAndTendencies(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"mode": "fictional", "seed": 7, "team": 3}, 200)
 	team := c.call("GET", "/api/team/3", nil, 200)
@@ -2909,6 +2948,7 @@ func TestPlayerAttributesAndTendencies(t *testing.T) {
 }
 
 func TestSetPositionAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 7, "team": 3}, 200)
 	lg := c.s.lg

@@ -3,6 +3,7 @@ package main
 import "testing"
 
 func TestTradeFinderAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 

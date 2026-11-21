@@ -11,6 +11,7 @@ func statusCounts(lg *League) map[string]int {
 }
 
 func TestTeamStatuses(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(3)
 	check := func(when string) {
 		sts := lg.TeamStatuses()

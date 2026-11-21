@@ -20,6 +20,7 @@ func sumMin(pms []PlayerMinutes) int {
 }
 
 func TestEffectiveMinutesAutomatic(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(3)
 	for _, tm := range lg.Teams[:5] {
 		rot := tm.Rotation()
@@ -36,6 +37,7 @@ func TestEffectiveMinutesAutomatic(t *testing.T) {
 }
 
 func TestClearedLineupSameSeason(t *testing.T) {
+	t.Parallel()
 	a, b := GenerateLeague(5), GenerateLeague(5)
 	for i := range b.Teams {
 		b.ClearLineup(i)
@@ -52,6 +54,7 @@ func TestClearedLineupSameSeason(t *testing.T) {
 }
 
 func TestSetLineupValidation(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(4)
 	tm := lg.Teams[0]
 	good := lg.AutoLineup(0)
@@ -135,6 +138,7 @@ func customLineup(t *testing.T, lg *League, tid int) (Lineup, *Player) {
 }
 
 func TestCustomLineupHonoured(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(6)
 	l, scrub := customLineup(t, lg, 0)
 	tm := lg.Teams[0]
@@ -159,6 +163,7 @@ func TestCustomLineupHonoured(t *testing.T) {
 }
 
 func TestLineupStarterInjured(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(7)
 	l, scrub := customLineup(t, lg, 0)
 	tm := lg.Teams[0]
@@ -196,6 +201,7 @@ func TestLineupStarterInjured(t *testing.T) {
 }
 
 func TestLineupDepartedPlayer(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(8)
 	l, scrub := customLineup(t, lg, 0)
 	tm := lg.Teams[0]
@@ -222,6 +228,7 @@ func TestLineupDepartedPlayer(t *testing.T) {
 }
 
 func TestLineupSaveRoundTrip(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(9)
 	l, _ := customLineup(t, lg, 2)
 	path := filepath.Join(t.TempDir(), "l.json")
@@ -276,6 +283,7 @@ func TestMinutesDevelopment(t *testing.T) {
 }
 
 func TestMinutesDevNeutral(t *testing.T) {
+	t.Parallel()
 	for _, seed := range []uint64{1, 2, 3} {
 		lg := GenerateLeague(seed)
 		lg.StartSeason()
@@ -316,6 +324,7 @@ func slotTeam() *Team {
 }
 
 func TestRotationStartsBestFive(t *testing.T) {
+	t.Parallel()
 	tm := slotTeam()
 	rot := tm.Rotation()
 	if len(rot) != 8 {
@@ -345,6 +354,7 @@ func TestRotationStartsBestFive(t *testing.T) {
 }
 
 func TestStarterSlotsSensible(t *testing.T) {
+	t.Parallel()
 	tm := slotTeam()
 	slots := tm.StarterSlots()
 	if slots[C] == nil || slots[C].ID != 5 {
@@ -374,6 +384,7 @@ func TestStarterSlotsSensible(t *testing.T) {
 }
 
 func TestAutoLineupSeatsBestFive(t *testing.T) {
+	t.Parallel()
 	lg := lineupLeague(4)
 	for tid, tm := range lg.Teams[:6] {
 		l := lg.AutoLineup(tid)

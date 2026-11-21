@@ -6,6 +6,7 @@ import (
 )
 
 func TestNewLeaguePicks(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	if len(lg.Picks) != 30*2*PickYearsAhead {
 		t.Fatalf("got %d picks", len(lg.Picks))
@@ -21,6 +22,7 @@ func TestNewLeaguePicks(t *testing.T) {
 }
 
 func TestDraftOrderMatchesStandings(t *testing.T) {
+	t.Parallel()
 	lg := finishedSeasonLeague(4)
 	st := lg.Season.Standings()
 	lg.BeginOffseason()
@@ -39,6 +41,7 @@ func TestDraftOrderMatchesStandings(t *testing.T) {
 }
 
 func TestTransferredPickSelects(t *testing.T) {
+	t.Parallel()
 	lg := finishedSeasonLeague(4)
 	st := lg.Season.Standings()
 	first, buyer := st[len(st)-1], st[0]
@@ -72,6 +75,7 @@ func TestTransferredPickSelects(t *testing.T) {
 }
 
 func TestTransferPickErrors(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	if err := lg.TransferPick(lg.Year, 1, 0, 1, 2); err == nil {
 		t.Error("wrong owner should fail")
@@ -88,6 +92,7 @@ func TestTransferPickErrors(t *testing.T) {
 }
 
 func TestPickWindowAfterOffseason(t *testing.T) {
+	t.Parallel()
 	lg := finishedSeasonLeague(6)
 	start := lg.Year
 	lg.Offseason()
@@ -109,6 +114,7 @@ func TestPickWindowAfterOffseason(t *testing.T) {
 }
 
 func TestLoadVersion1SaveGetsPicks(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(8)
 	lg.Picks = nil
 	path := filepath.Join(t.TempDir(), "league.json")

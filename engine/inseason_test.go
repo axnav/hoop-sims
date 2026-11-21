@@ -14,6 +14,7 @@ func ratingsSnapshot(lg *League) map[int][7]int {
 }
 
 func TestInSeasonDeterministic(t *testing.T) {
+	t.Parallel()
 	run := func() map[int][7]int {
 		lg := GenerateLeague(11)
 		lg.StartSeason()
@@ -37,6 +38,7 @@ func TestInSeasonDeterministic(t *testing.T) {
 }
 
 func TestInSeasonOff(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(12)
 	lg.Options.NoInSeasonDev = true
 	lg.Options.NoInjuries = true
@@ -54,6 +56,7 @@ func TestInSeasonOff(t *testing.T) {
 }
 
 func TestInSeasonLeavesGamesAlone(t *testing.T) {
+	t.Parallel()
 	scores := func(off bool) []int {
 		lg := GenerateLeague(13)
 		lg.Options.NoInSeasonDev = off
@@ -74,6 +77,7 @@ func TestInSeasonLeavesGamesAlone(t *testing.T) {
 }
 
 func TestInSeasonOffseasonTotals(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(14)
 	lg.Options.NoInjuries = true // injuries change ratings outside SeasonDev
 	start := map[int]int{}
@@ -112,6 +116,7 @@ func TestInSeasonOffseasonTotals(t *testing.T) {
 }
 
 func TestInSeasonYoungGainAndPotential(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(15)
 	lg.Options.NoInjuries = true
 	type rec struct {
@@ -149,6 +154,7 @@ func TestInSeasonYoungGainAndPotential(t *testing.T) {
 }
 
 func TestInSeasonSaveLoad(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(16)
 	lg.StartSeason()
 	lg.SimDays(20)

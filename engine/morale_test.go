@@ -31,6 +31,7 @@ func sameInts(a, b []int) bool {
 }
 
 func TestMoraleWeeklyDrift(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	lg.StartSeason()
 	p := lg.Teams[4].Roster[0]
@@ -69,6 +70,7 @@ func TestMoraleWeeklyDrift(t *testing.T) {
 }
 
 func TestMoraleDeterministicAndSaves(t *testing.T) {
+	t.Parallel()
 	run := func() *League {
 		lg := GenerateLeague(8)
 		lg.StartSeason()
@@ -107,6 +109,7 @@ func TestMoraleDeterministicAndSaves(t *testing.T) {
 }
 
 func TestMoraleOmittedWhenContent(t *testing.T) {
+	t.Parallel()
 	b, _ := json.Marshal(&Player{Name: "A"})
 	for _, k := range []string{"Morale", "TradeRequest", "MoraleStreak"} {
 		if strings.Contains(string(b), k) {
@@ -175,6 +178,7 @@ func TestTradeRequestStartsAndEnds(t *testing.T) {
 }
 
 func TestTradeRequestClearedOnTrade(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(4)
 	lg.StartSeason()
 	a, b := lg.Teams[1], lg.Teams[2]
@@ -201,6 +205,7 @@ func TestTradeRequestClearedOnTrade(t *testing.T) {
 }
 
 func TestTradeRequestLowersTradeValue(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(6)
 	p := lg.Teams[3].Roster[0]
 	before := TradeValue(p, lg.Teams[3])
@@ -213,6 +218,7 @@ func TestTradeRequestLowersTradeValue(t *testing.T) {
 }
 
 func TestRequesterMovedByComputerTeams(t *testing.T) {
+	t.Parallel()
 	// With a requester on a computer team and the discount in place, the
 	// computer teams can swap him away; the request is gone afterwards.
 	moved := 0
@@ -242,6 +248,7 @@ func TestRequesterMovedByComputerTeams(t *testing.T) {
 }
 
 func TestMoraleFeedsStanceAndAsk(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(9)
 	lg.StartSeason()
 	flipped := false
@@ -291,6 +298,7 @@ func TestMoraleFeedsStanceAndAsk(t *testing.T) {
 }
 
 func TestMoraleEffectIsCentred(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(12)
 	lg.StartSeason()
 	i := 0
@@ -330,6 +338,7 @@ func TestMoraleEffectIsCentred(t *testing.T) {
 }
 
 func TestMoraleInjuredNotPunished(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	lg.StartSeason()
 	tm := lg.Teams[2]
@@ -343,6 +352,7 @@ func TestMoraleInjuredNotPunished(t *testing.T) {
 }
 
 func TestMoraleLabelsAndReasons(t *testing.T) {
+	t.Parallel()
 	for m, want := range map[int]string{-50: "Furious", -31: "Furious", -30: "Unhappy", -11: "Unhappy", -10: "Content", 9: "Content", 10: "Happy", 29: "Happy", 30: "Thrilled", 50: "Thrilled"} {
 		if got := MoraleLabel(m); got != want {
 			t.Errorf("label(%d) = %s, want %s", m, got, want)

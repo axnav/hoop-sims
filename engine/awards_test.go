@@ -33,6 +33,7 @@ func awardsFixture() *League {
 }
 
 func TestAwardsDeterministic(t *testing.T) {
+	t.Parallel()
 	run := func() Awards {
 		lg := GenerateLeague(5)
 		lg.StartSeason()
@@ -49,6 +50,7 @@ func TestAwardsDeterministic(t *testing.T) {
 }
 
 func TestAwardWinnersMeetRules(t *testing.T) {
+	t.Parallel()
 	lg := awardsFixture()
 	for yi, a := range []Awards{fixY1, lg.Season.Awards} {
 		s := lg.Season
@@ -140,6 +142,7 @@ func TestAwardWinnersMeetRules(t *testing.T) {
 }
 
 func TestPlayerAwardsAndCurrent(t *testing.T) {
+	t.Parallel()
 	lg := awardsFixture()
 	y, a, ok := lg.CurrentAwards()
 	if !ok || y != lg.Year || a.MVP.Name == "" {
@@ -164,6 +167,7 @@ func TestPlayerAwardsAndCurrent(t *testing.T) {
 }
 
 func TestOldSaveWithoutNewFieldsPlaysOn(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(4)
 	lg.StartSeason()
 	lg.SimRegularSeason()

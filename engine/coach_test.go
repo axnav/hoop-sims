@@ -7,6 +7,7 @@ import (
 )
 
 func TestCoachesDeterministic(t *testing.T) {
+	t.Parallel()
 	a, b, c := GenerateLeague(3), GenerateLeague(3), GenerateLeague(4)
 	diff := false
 	for i := range a.Teams {
@@ -28,6 +29,7 @@ func TestCoachesDeterministic(t *testing.T) {
 }
 
 func TestLoadVersion3SaveGetsCoaches(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	want := make([]Coach, len(lg.Teams))
 	for i, tm := range lg.Teams {
@@ -70,6 +72,7 @@ func TestLoadVersion3SaveGetsCoaches(t *testing.T) {
 }
 
 func TestFitGradesAndReasons(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	shooter := plainPlayer(9001, 50)
 	shooter.Ratings.Three, shooter.Ratings.Mid, shooter.Ratings.Athleticism = 92, 80, 75
@@ -138,6 +141,7 @@ func TestFitGradesAndReasons(t *testing.T) {
 }
 
 func TestOffFavouritePenalty(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(6)
 	tm := lg.Teams[4]
 	fav := tm.Coach.System
@@ -178,6 +182,7 @@ func TestOffFavouritePenalty(t *testing.T) {
 }
 
 func TestCoachEffectsAreCentred(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(9)
 	m := lg.coachMeansNow()
 	var offSum, defSum, fitSum, devSum float64
@@ -224,6 +229,7 @@ func TestCoachEffectsAreCentred(t *testing.T) {
 }
 
 func TestSystemShiftsChangeTheGame(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(11)
 	home, away := lg.Teams[3], lg.Teams[8]
 	stat := func(sys string) (poss, tpa float64) {
@@ -252,6 +258,7 @@ func TestSystemShiftsChangeTheGame(t *testing.T) {
 }
 
 func TestHireCoachOffseasonOnly(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(12)
 	lg.StartSeason()
 	if lg.CoachPoolOpen() || lg.HireCoach(0) != ErrCoachPoolClosed {
@@ -303,6 +310,7 @@ func TestHireCoachOffseasonOnly(t *testing.T) {
 }
 
 func TestComputerTeamsReplaceWeakCoaches(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(13)
 	lg.StartSeason()
 	lg.SimRegularSeason()
@@ -342,6 +350,7 @@ func TestComputerTeamsReplaceWeakCoaches(t *testing.T) {
 }
 
 func TestOffseasonCoachesDeterministic(t *testing.T) {
+	t.Parallel()
 	play := func() *League {
 		lg := GenerateLeague(14)
 		lg.StartSeason()
@@ -360,6 +369,7 @@ func TestOffseasonCoachesDeterministic(t *testing.T) {
 }
 
 func TestChooseSystemNeedsAMargin(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(15)
 	tm := lg.Teams[7]
 	lg.chooseSystem(tm)

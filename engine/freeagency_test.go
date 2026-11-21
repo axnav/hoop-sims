@@ -53,6 +53,7 @@ func makeRoom(lg *League, n int) {
 }
 
 func TestFreeAgencyFlowAndOffers(t *testing.T) {
+	t.Parallel()
 	// In-season development off: the test needs a free agent with an ask of
 	// 8000 to 30000, which seed 21 only has without it (fixture, not a rule).
 	lg := draftDoneLeagueOpt(21, 0, true)
@@ -230,6 +231,7 @@ func TestFreeAgencyFlowAndOffers(t *testing.T) {
 }
 
 func TestFreeAgencyMarket(t *testing.T) {
+	t.Parallel()
 	var firstLog []FASigning
 	for _, seed := range []uint64{31, 32} {
 		lg := draftDoneLeague(seed)
@@ -290,6 +292,7 @@ func TestFreeAgencyMarket(t *testing.T) {
 }
 
 func TestSaveRoundTripFreeAgency(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	lg.FA = &FreeAgency{Day: 3, Days: 10, NextOfferID: 2,
 		Offers: []FAOffer{{ID: 2, Team: 1, PlayerID: 5, Salary: 3000, Years: 2, Day: 2}},
@@ -317,6 +320,7 @@ func signingOf(lg *League, id int) (FASigning, bool) {
 }
 
 func TestFreeAgencyStarsSign(t *testing.T) {
+	t.Parallel()
 	// seed 11, user team 3 re-signs nobody: the top free agent must sign for real money
 	lg := draftDoneLeagueFor(11, 3)
 	mustBeginFA(t, lg)
@@ -420,6 +424,7 @@ func setRights(lg *League, p *Player, tid int) {
 }
 
 func TestUserExceptionSigning(t *testing.T) {
+	t.Parallel()
 	lg := draftDoneLeagueFor(21, 0)
 	mustBeginFA(t, lg)
 	u := lg.UserTeamID
@@ -477,6 +482,7 @@ func TestUserExceptionSigning(t *testing.T) {
 }
 
 func TestRestrictedEligibility(t *testing.T) {
+	t.Parallel()
 	lg := draftDoneLeagueFor(21, 0)
 	u := lg.Teams[lg.UserTeamID]
 	young, old := u.Roster[0], u.Roster[1]
@@ -504,6 +510,7 @@ func TestRestrictedEligibility(t *testing.T) {
 }
 
 func TestOfferSheetMinYears(t *testing.T) {
+	t.Parallel()
 	lg := draftDoneLeagueFor(21, 0)
 	mustBeginFA(t, lg)
 	u := lg.UserTeamID
@@ -564,6 +571,7 @@ func vsComputerRights(t *testing.T, rightsPayroll int) (*League, *Player, FASign
 }
 
 func TestComputerRightsTeamMatches(t *testing.T) {
+	t.Parallel()
 	lg, p, s := vsComputerRights(t, 20000)
 	if !s.Matched || s.Team != 5 || s.SheetFrom != lg.UserTeamID || s.Salary != 30000 || s.Years != 3 || s.Via != "own" {
 		t.Fatalf("expected a match by team 5: %+v", s)
@@ -580,6 +588,7 @@ func TestComputerRightsTeamMatches(t *testing.T) {
 }
 
 func TestComputerRightsTeamDeclines(t *testing.T) {
+	t.Parallel()
 	lg, p, s := vsComputerRights(t, 165000) // matching would pass the tax line
 	if s.Matched || s.Team != lg.UserTeamID || s.Via != "room" || p.TeamID != lg.UserTeamID {
 		t.Fatalf("expected the offering team to sign him: %+v", s)
@@ -615,6 +624,7 @@ func userSheet(t *testing.T) (*League, *Player) {
 }
 
 func TestUserOfferSheetMatch(t *testing.T) {
+	t.Parallel()
 	lg, p := userSheet(t)
 	u := lg.UserTeamID
 	if err := lg.CanAdvanceFreeAgency(); err == nil || !strings.Contains(err.Error(), "Answer the offer sheet for "+p.Name) {
@@ -660,6 +670,7 @@ func TestUserOfferSheetMatch(t *testing.T) {
 }
 
 func TestUserOfferSheetMatchRefusals(t *testing.T) {
+	t.Parallel()
 	lg, p := userSheet(t)
 	u := lg.UserTeamID
 	for len(lg.Teams[u].Roster) < RosterSize {
@@ -679,6 +690,7 @@ func TestUserOfferSheetMatchRefusals(t *testing.T) {
 }
 
 func TestUserOfferSheetDecline(t *testing.T) {
+	t.Parallel()
 	lg, p := userSheet(t)
 	g, err := lg.AnswerSheet(p.ID, false)
 	if err != nil {
@@ -707,6 +719,7 @@ func TestUserOfferSheetDecline(t *testing.T) {
 }
 
 func TestNoScreensPathsNeverWait(t *testing.T) {
+	t.Parallel()
 	lg, p := userSheet(t)
 	lg.FinishOffseason()
 	if lg.FA != nil || p.TeamID != 7 || p.Contract.Salary != 30000 {
@@ -738,6 +751,7 @@ func TestNoScreensPathsNeverWait(t *testing.T) {
 }
 
 func TestSaveRoundTripRightsAndSheets(t *testing.T) {
+	t.Parallel()
 	lg, p := userSheet(t)
 	lg.Teams[3].ExceptionYear = lg.Year
 	path := filepath.Join(t.TempDir(), "league.json")
@@ -788,6 +802,7 @@ func TestSaveRoundTripRightsAndSheets(t *testing.T) {
 // what the mid-level exception and restricted free agency did, and checks the
 // league stays inside the hard ceiling and a sane payroll band.
 func TestExceptionAndRFAMeasurement(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	lg.UserTeamID = 0
 	for y := 0; y < 3; y++ {

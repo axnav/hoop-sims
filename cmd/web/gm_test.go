@@ -8,6 +8,7 @@ import (
 )
 
 func TestGMAPI(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	c.call("POST", "/api/new", M{"seed": 5, "team": 3}, 200)
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)
@@ -99,6 +100,7 @@ func TestGMAPI(t *testing.T) {
 // Draft suggestions carry scouting ranges only: the title and reasons never
 // hold a true value, and the choice matches the range midpoints.
 func TestGMDraftSecrecy(t *testing.T) {
+	t.Parallel()
 	c := newTC(t)
 	for _, seed := range []int{11, 12} {
 		toDraftStart(c, seed)

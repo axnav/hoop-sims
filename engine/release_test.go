@@ -15,6 +15,7 @@ func seasonLeague(seed uint64) *League {
 }
 
 func TestReleaseInSeasonRefills(t *testing.T) {
+	t.Parallel()
 	lg := seasonLeague(31)
 	tm := lg.Teams[0]
 	p := tm.Roster[0]
@@ -55,6 +56,7 @@ func TestReleaseInSeasonRefills(t *testing.T) {
 }
 
 func TestReleaseHardCeilingRefusal(t *testing.T) {
+	t.Parallel()
 	lg := seasonLeague(31)
 	tm := lg.Teams[0]
 	p := tm.Roster[0]
@@ -74,6 +76,7 @@ func TestReleaseHardCeilingRefusal(t *testing.T) {
 }
 
 func TestReleaseOffseasonNoRefill(t *testing.T) {
+	t.Parallel()
 	lg := draftDoneLeague(7)
 	tm := lg.Teams[0]
 	var p *Player
@@ -101,6 +104,7 @@ func TestReleaseOffseasonNoRefill(t *testing.T) {
 }
 
 func TestReleaseExpiringLeavesNothing(t *testing.T) {
+	t.Parallel()
 	lg := draftDoneLeague(7)
 	tm := lg.Teams[0]
 	p := tm.Roster[0]
@@ -118,6 +122,7 @@ func TestReleaseExpiringLeavesNothing(t *testing.T) {
 }
 
 func TestDeadMoneyCountsDown(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(33)
 	lg.StartSeason()
 	tm := lg.Teams[2]
@@ -140,6 +145,7 @@ func TestDeadMoneyCountsDown(t *testing.T) {
 }
 
 func TestComputerCutGetsDeadMoney(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(35)
 	lg.UserTeamID = 0
 	lg.StartSeason()
@@ -161,6 +167,7 @@ func TestComputerCutGetsDeadMoney(t *testing.T) {
 }
 
 func TestDeadMoneySaveRoundTrip(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(36)
 	lg.Teams[4].DeadMoney = []DeadContract{{9, "Z", 2500, 3}}
 	path := t.TempDir() + "/s.json"
@@ -180,6 +187,7 @@ func TestDeadMoneySaveRoundTrip(t *testing.T) {
 }
 
 func TestReleaseNoFreeAgentLeavesShort(t *testing.T) {
+	t.Parallel()
 	lg := seasonLeague(31)
 	lg.FreeAgents = nil
 	p := lg.Teams[0].Roster[0]

@@ -79,6 +79,7 @@ func checkFinder(t *testing.T, lg *League, give []Asset, want string, r FindResu
 }
 
 func TestFindOffersRules(t *testing.T) {
+	t.Parallel()
 	total := 0
 	for _, seed := range []uint64{1, 2} {
 		for _, halve := range []bool{false, true} {
@@ -111,6 +112,7 @@ func TestFindOffersRules(t *testing.T) {
 }
 
 func TestFindOffersExecutes(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(5)
 	give := []Asset{PlayerOf(userBest(lg)[1].ID)}
 	r, err := lg.FindOffers(give, "any")
@@ -127,6 +129,7 @@ func TestFindOffersExecutes(t *testing.T) {
 }
 
 func TestFindOffersCombine(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(2)
 	ps := userBest(lg)
 	give := []Asset{PlayerOf(ps[0].ID), PlayerOf(ps[1].ID)}
@@ -142,6 +145,7 @@ func TestFindOffersCombine(t *testing.T) {
 }
 
 func TestFindOffersRefusals(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(3)
 	ps := userBest(lg)
 	mine := []Asset{PlayerOf(ps[0].ID)}
@@ -177,6 +181,7 @@ func TestFindOffersRefusals(t *testing.T) {
 }
 
 func TestFindOffersDraftNight(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(11)
 	ps := userBest(lg)
 	var tradable, expiring *Player
@@ -206,6 +211,7 @@ func TestFindOffersDraftNight(t *testing.T) {
 }
 
 func TestFindOffersPureAndDeterministic(t *testing.T) {
+	t.Parallel()
 	lg := realSalaryLeague(3)
 	dir := t.TempDir()
 	save := func(name string) []byte {
@@ -253,21 +259,22 @@ func TestFindOffersWorkBounded(t *testing.T) {
 	teams := len(lg.Teams) - 1
 	for _, want := range finderWantKeys {
 		give := append([]Asset{PlayerOf(ps[0].ID), PlayerOf(ps[1].ID), PlayerOf(ps[2].ID)}, someUserPicks(lg, 2)...)
-		finderEvals, finderSalaryChecks = 0, 0
+		finderEvals.Store(0)
+		finderSalaryChecks.Store(0)
 		if _, err := lg.FindOffers(give, want); err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("%s: %d full checks, %d salary checks", want, finderEvals, finderSalaryChecks)
-		if finderEvals > teams*FinderTuning.MaxTries {
-			t.Fatalf("%s: %d full deal checks, more than %d teams times %d", want, finderEvals, teams, FinderTuning.MaxTries)
+		t.Logf("%s: %d full checks, %d salary checks", want, finderEvals.Load(), finderSalaryChecks.Load())
+		if int(finderEvals.Load()) > teams*FinderTuning.MaxTries {
+			t.Fatalf("%s: %d full deal checks, more than %d teams times %d", want, finderEvals.Load(), teams, FinderTuning.MaxTries)
 		}
-		if finderSalaryChecks > teams*FinderTuning.MaxSalaryChecks {
-			t.Fatalf("%s: %d salary checks, more than %d teams times %d", want, finderSalaryChecks, teams, FinderTuning.MaxSalaryChecks)
+		if int(finderSalaryChecks.Load()) > teams*FinderTuning.MaxSalaryChecks {
+			t.Fatalf("%s: %d salary checks, more than %d teams times %d", want, finderSalaryChecks.Load(), teams, FinderTuning.MaxSalaryChecks)
 		}
 		// Typical numbers are far below the cap on full checks (cap relief may
 		// legitimately use every salary check).
-		if finderEvals > teams*FinderTuning.MaxTries/2 {
-			t.Fatalf("%s: finder work grew: %d full checks", want, finderEvals)
+		if int(finderEvals.Load()) > teams*FinderTuning.MaxTries/2 {
+			t.Fatalf("%s: finder work grew: %d full checks", want, finderEvals.Load())
 		}
 	}
 }

@@ -35,6 +35,7 @@ func bestWorst(lg *League) (best, worst int) {
 }
 
 func TestMotivationDeterministicAndSpread(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	other := GenerateLeague(4)
 	var count [4][3]int
@@ -233,6 +234,7 @@ func TestExtensionAskAndRefusals(t *testing.T) {
 }
 
 func TestExtendValidation(t *testing.T) {
+	t.Parallel()
 	lg, star := extensionFixture(t, 12)
 	u := lg.UserTeamID
 	ask, _, _ := lg.ExtensionAsk(u, star.ID)
@@ -271,6 +273,10 @@ func TestExtendValidation(t *testing.T) {
 }
 
 func TestExtensionTakesOverInOffseason(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	lg, star := extensionFixture(t, 14)
 	u := lg.UserTeamID
 	ask, _, _ := lg.ExtensionAsk(u, star.ID)
@@ -299,6 +305,7 @@ func TestExtensionTakesOverInOffseason(t *testing.T) {
 }
 
 func TestReSignRefusesTestStance(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(15)
 	lg.UserTeamID = 0
 	lg.StartSeason()
@@ -333,6 +340,7 @@ func TestReSignRefusesTestStance(t *testing.T) {
 }
 
 func TestTeamSinceSet(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(16)
 	lg.UserTeamID = 0
 	lg.StartSeason()
@@ -359,6 +367,7 @@ func TestTeamSinceSet(t *testing.T) {
 }
 
 func TestOldSaveWithoutMotivationFields(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(17)
 	path := filepath.Join(t.TempDir(), "league.json")
 	if err := lg.Save(path); err != nil {

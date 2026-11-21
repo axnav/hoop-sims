@@ -11,6 +11,7 @@ func isPerm30(o []int) bool {
 }
 
 func TestLotteryOrders(t *testing.T) {
+	t.Parallel()
 	lg := finishedSeasonLeague(4)
 	st := lg.Season.Standings()
 	lg.BeginOffseason()
@@ -47,6 +48,7 @@ func TestLotteryOrders(t *testing.T) {
 }
 
 func TestLotteryFrequencies(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	rev := make([]int, 30)
 	for i := range rev {
@@ -87,6 +89,7 @@ func TestLotteryFrequencies(t *testing.T) {
 }
 
 func TestLotteryTradedPickKeepsSlot(t *testing.T) {
+	t.Parallel()
 	// Covered with a finished season in TestTransferredPickSelects; here check
 	// the row's Owner follows a trade.
 	lg := finishedSeasonLeague(6)

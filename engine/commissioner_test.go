@@ -3,6 +3,7 @@ package engine
 import "testing"
 
 func TestEditPlayer(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	p := lg.Teams[0].Roster[0]
 	age, bad := 30, 12
@@ -43,6 +44,7 @@ func TestEditPlayer(t *testing.T) {
 }
 
 func TestEditPlayerOverall(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	lg.Options.Commissioner = true
 	p := lg.Teams[0].Roster[5]

@@ -3,6 +3,7 @@ package engine
 import "testing"
 
 func TestDeadlineConstant(t *testing.T) {
+	t.Parallel()
 	if TradeDeadlineDay != 50 {
 		t.Fatal("deadline should be day 50")
 	}
@@ -18,6 +19,7 @@ func TestDeadlineConstant(t *testing.T) {
 }
 
 func TestTiers(t *testing.T) {
+	t.Parallel()
 	lg := tradeLeague(1)
 	valid := map[string]bool{"Franchise": true, "Star": true, "Starter": true, "Rotation": true, "Bench": true, "Prospect": true}
 	counts := map[string]int{}
@@ -56,6 +58,7 @@ func TestTiers(t *testing.T) {
 }
 
 func TestNegotiationAsk(t *testing.T) {
+	t.Parallel()
 	lg := dealLeague()
 	mine := sortedByOvr(lg.Teams[0])
 	closeFound := 0
@@ -124,6 +127,10 @@ func userRatio(lg *League, d Deal) float64 {
 }
 
 func TestProposalsGenerated(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	total, seeds := 0, 8
 	for seed := uint64(1); seed <= uint64(seeds); seed++ {
 		lg := tradeLeague(seed)
@@ -176,6 +183,7 @@ func pendingLeague(t *testing.T) *League {
 }
 
 func TestProposalAcceptRejectDrop(t *testing.T) {
+	t.Parallel()
 	lg := pendingLeague(t)
 	p := lg.PendingProposals()[0]
 	var target int
@@ -228,6 +236,7 @@ func TestProposalAcceptRejectDrop(t *testing.T) {
 }
 
 func TestProposalsDoNotChangeGames(t *testing.T) {
+	t.Parallel()
 	a, b := tradeLeague(4), tradeLeague(4)
 	for i := 0; i < 60; i++ {
 		a.SimDay()
@@ -242,6 +251,7 @@ func TestProposalsDoNotChangeGames(t *testing.T) {
 }
 
 func TestDeadlinePause(t *testing.T) {
+	t.Parallel()
 	for _, off := range []bool{false, true} {
 		lg := tradeLeague(6)
 		lg.Options.NoDeadlineStop = off

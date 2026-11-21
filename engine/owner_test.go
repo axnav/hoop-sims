@@ -36,6 +36,7 @@ func ownerNextSeason(lg *League) {
 }
 
 func TestOwnerDerivedDeterministic(t *testing.T) {
+	t.Parallel()
 	a, b := GenerateLeague(7), GenerateLeague(7)
 	count := map[string]int{}
 	pers := map[string]int{}
@@ -69,6 +70,7 @@ func TestOwnerDerivedDeterministic(t *testing.T) {
 }
 
 func TestOwnerFinancesArithmetic(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(3, 0)
 	m := lg.OwnerFinances()
 	if m.Revenue != m.Market+m.Wins+m.Playoffs || m.Costs != m.Salaries+m.DeadMoney+m.Tax || m.Profit != m.Revenue-m.Costs {
@@ -109,6 +111,7 @@ func TestOwnerFinancesArithmetic(t *testing.T) {
 }
 
 func TestOwnerFinancesPlayedSeason(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(5, 4)
 	lg.SimDays(20)
 	m := lg.OwnerFinances()
@@ -141,6 +144,7 @@ func TestOwnerFinancesPlayedSeason(t *testing.T) {
 }
 
 func TestOwnerGoalsFitRoster(t *testing.T) {
+	t.Parallel()
 	keys := map[string]int{}
 	for _, seed := range []uint64{1, 2, 3} {
 		lg := GenerateLeague(seed)
@@ -201,6 +205,7 @@ func teamWith(lg *League, pers string) int {
 }
 
 func TestOwnerTrustByPersonality(t *testing.T) {
+	t.Parallel()
 	delta := map[string][2]int{}
 	for _, pers := range []string{OwnerWinNow, OwnerPatient, OwnerCheap} {
 		for i, budget := range []int{1 << 30, 0} { // goal "budget": met, then missed
@@ -235,6 +240,7 @@ func TestOwnerTrustByPersonality(t *testing.T) {
 }
 
 func TestOwnerOverBudgetWeek(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 0)
 	o := lg.Owner
 	o.Budget = 1000
@@ -267,6 +273,7 @@ func TestOwnerOverBudgetWeek(t *testing.T) {
 }
 
 func TestOwnerPaceWarningOnce(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 0)
 	o := lg.Owner
 	o.Budget = 1 << 30
@@ -322,6 +329,7 @@ func TestOwnerOldSaveGetsOwnerAtNextSeason(t *testing.T) {
 }
 
 func TestOwnerSaveRoundTripAndLedger(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(6, 3)
 	ownerSeasonSteps(lg)
 	o := lg.Owner
@@ -361,6 +369,7 @@ func ruinTeam(lg *League) {
 }
 
 func TestOwnerFiringAndJobs(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(9, 0)
 	fired := 0
 	for y := 1; y <= 8 && !lg.OwnerFired(); y++ {
@@ -427,6 +436,7 @@ func (lg *League) Offseason2() {
 }
 
 func TestOwnerTakeJob(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(9, 0)
 	for y := 1; y <= 8 && !lg.OwnerFired(); y++ {
 		ruinTeam(lg)
@@ -488,6 +498,10 @@ func TestOwnerTakeJob(t *testing.T) {
 }
 
 func TestOwnerNoFiring(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	lg := ownerLeague(9, 0)
 	lg.Options.NoFiring = true
 	for y := 1; y <= 8; y++ {
@@ -508,6 +522,10 @@ func TestOwnerNoFiring(t *testing.T) {
 }
 
 func TestOwnerGoodUserNotFired(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	lg := ownerLeague(9, 0)
 	for y := 1; y <= 5; y++ {
 		setTeamRatings(lg.Teams[0], 90)
@@ -524,6 +542,7 @@ func TestOwnerGoodUserNotFired(t *testing.T) {
 }
 
 func TestOwnerAssistantRespectsBudget(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 0)
 	lg.Owner.Budget = 100000
 	p := lg.ownerBestPlayer()
@@ -541,6 +560,9 @@ func TestOwnerAssistantRespectsBudget(t *testing.T) {
 // The owner only observes: with and without it the same seed gives the same
 // games, rosters, contracts and transactions over a season and offseason.
 func TestOwnerDoesNotChangeTheGame(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
 	run := func(off bool) []string {
 		ownerOff = off
 		defer func() { ownerOff = false }()
@@ -600,6 +622,7 @@ func handsOffSeasons(lg *League, n int) (int, []int) {
 }
 
 func TestOwnerNeglectedTeamIsFired(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 3)
 	y, path := handsOffSeasons(lg, 9)
 	t.Logf("trust path %v, fired after season %d", path, y)
@@ -618,6 +641,7 @@ func judgeSeason(lg *League, wins int) {
 }
 
 func TestOwnerLosingPatienceAndRebuildGrace(t *testing.T) {
+	t.Parallel()
 	run := func(dir string, buildMet bool, wins int) (int, *OwnerState) {
 		lg := GenerateLeague(11)
 		lg.UserTeamID = teamWith(lg, OwnerWinNow)
@@ -674,6 +698,7 @@ func TestOwnerLosingPatienceAndRebuildGrace(t *testing.T) {
 }
 
 func TestOwnerWinsGoalFloorAndProgress(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 3)
 	o := lg.Owner
 	o.PrevWins, o.PrevLosing = 20, true
@@ -688,6 +713,7 @@ func TestOwnerWinsGoalFloorAndProgress(t *testing.T) {
 }
 
 func TestOwnerSpendFloorGoal(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(2)
 	lg.UserTeamID = 3
 	for _, p := range lg.Teams[3].Roster {
@@ -731,6 +757,7 @@ func containsStr(s, sub string) bool {
 }
 
 func TestOwnerRebuildGoalNeedsRealProspects(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 3)
 	tm := lg.Teams[3]
 	g := &OwnerGoal{Key: "rebuild", Kind: "building"}
@@ -760,6 +787,7 @@ func TestOwnerRebuildGoalNeedsRealProspects(t *testing.T) {
 }
 
 func TestOwnerGoalStatusHonest(t *testing.T) {
+	t.Parallel()
 	lg := ownerLeague(2, 3)
 	lg.SimDays(10)
 	for i := range lg.Owner.Goals {

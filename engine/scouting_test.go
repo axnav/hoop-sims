@@ -12,6 +12,7 @@ func draftLeague(seed uint64) *League {
 }
 
 func TestScoutRanges(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(7)
 	d := lg.Draft
 	off, total := 0, 0
@@ -56,6 +57,7 @@ func TestScoutRanges(t *testing.T) {
 }
 
 func TestScoutSpendAndErrors(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(3)
 	if lg.Scout(1) == nil {
 		t.Error("no draft should be an error")
@@ -95,6 +97,7 @@ func TestScoutSpendAndErrors(t *testing.T) {
 }
 
 func TestComputerDraftNoise(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(8)
 	best, bestScore := 0, -1.0
 	for _, p := range lg.Draft.Pool {
@@ -137,6 +140,7 @@ func TestComputerDraftNoise(t *testing.T) {
 }
 
 func TestComputerDraftDeterministic(t *testing.T) {
+	t.Parallel()
 	a, b := draftLeague(9), draftLeague(9)
 	a.DraftAutoAll()
 	b.DraftAutoAll()
@@ -148,6 +152,7 @@ func TestComputerDraftDeterministic(t *testing.T) {
 }
 
 func TestUserAutoPickFollowsView(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(10)
 	lg.UserTeamID = lg.DraftOnClock()
 	for i := 0; i < 5; i++ {
@@ -166,6 +171,7 @@ func TestUserAutoPickFollowsView(t *testing.T) {
 }
 
 func TestScoutSaveRoundTripAndOldSave(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(11)
 	lg.Scout(lg.Draft.Pool[3].ID)
 	lg.Scout(lg.Draft.Pool[3].ID)

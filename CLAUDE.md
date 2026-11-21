@@ -28,7 +28,8 @@ Read `HANDOFF.md` first (state, decisions, known problems, next steps), then `RU
 
 ## Commands
 Shell may need `export PATH="/usr/local/bin:$PATH"`. Run from the project root.
-- `go vet ./... && go test ./... -count=1 -timeout 30m` : checks (engine tests take about 12 minutes, past Go's default 10-minute limit, hence `-timeout 30m`; run in the background)
+- `go vet ./... && go test ./... -short -count=1` : quick check (about 30 s; skips the 20 slowest tests; use while working)
+- `go vet ./... && go test ./... -count=1 -timeout 30m` : full checks (tests run in parallel; about 2 to 3 minutes on 4 cores, was about 12; past Go's default 10-minute limit when run slowly, hence `-timeout 30m`; run in the background). A new test that assigns a package-level variable must not call `t.Parallel()` (see ARCHITECTURE.md section 13)
 - `cd web && npm install && npm run build` : build the app into `web/dist` (once, and after screen changes)
 - `go run ./cmd/web` : API plus built app on http://localhost:8080 (flags `-port`, `-save`, `-web`)
 - `cd web && npm run dev` : Vite dev server (proxies `/api` to port 8095; also run `go run ./cmd/web -port 8095`)

@@ -40,6 +40,7 @@ func count90(lg *League) int {
 }
 
 func TestSeasonBasics(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(11)
 	s := lg.StartSeason()
 	home := make([]int, NumTeams)
@@ -78,6 +79,10 @@ func TestSeasonBasics(t *testing.T) {
 }
 
 func TestSeasonDeterminism(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	run := func() []int {
 		lg := GenerateLeague(5)
 		var ch []int
@@ -153,6 +158,10 @@ func playLongRun(seed uint64, seasons, max90 int) longRun {
 // therefore judged on the average of the last ten seasons, and a single
 // season only has to stay inside a wider guard band.
 func TestLongStability(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	const (
 		seasons = 30
 		// Last-ten-season average vs the starting value. Was 2.0, then 2.15;
@@ -266,6 +275,10 @@ func checkAverages(t *testing.T, s *Season) {
 // tipped a single team one or two wins past the band, and the band was
 // already borderline with every new effect switched off.
 func TestTeamBalance(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	const (
 		lo, hi         = 12, 70 // normal band
 		hardLo, hardHi = 9, 73  // never outside these
@@ -309,6 +322,7 @@ func playSeasonStats(lg *League) *Season {
 }
 
 func TestUserGameRecordingKeepsResults(t *testing.T) {
+	t.Parallel()
 	a, b := GenerateLeague(21), GenerateLeague(21)
 	b.UserTeamID = (a.UserTeamID + 7) % NumTeams
 	a.StartSeason()

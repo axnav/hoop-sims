@@ -19,6 +19,7 @@ func coachRowsOrSkip(t *testing.T) []coachRow {
 }
 
 func TestRealCoachesMatchFile(t *testing.T) {
+	t.Parallel()
 	rows := coachRowsOrSkip(t)
 	ct := &CoachTuning
 	for _, season := range []int{2011, 2026} {
@@ -59,6 +60,7 @@ func TestRealCoachesMatchFile(t *testing.T) {
 }
 
 func TestRealCoachSameInEveryStartSeason(t *testing.T) {
+	t.Parallel()
 	coachRowsOrSkip(t)
 	a, err := NewRealLeagueSeason(realDir, 1, 2015)
 	if err != nil {
@@ -86,6 +88,7 @@ func TestRealCoachSameInEveryStartSeason(t *testing.T) {
 }
 
 func TestRealCoachRatingAndSystemRules(t *testing.T) {
+	t.Parallel()
 	// Average (zero) coach sits at the generated mean; extremes clamp.
 	if got := coachRatingFromZ(0); got != int(CoachTuning.RatingMean) {
 		t.Errorf("z 0 -> %d", got)
@@ -126,6 +129,7 @@ func TestRealCoachRatingAndSystemRules(t *testing.T) {
 
 // Without coaches.csv the league keeps the generated coaches exactly.
 func TestRealCoachesAbsentFileKeepsGenerated(t *testing.T) {
+	t.Parallel()
 	if _, err := os.Stat(realDir); err != nil {
 		t.Skip("real data not present")
 	}

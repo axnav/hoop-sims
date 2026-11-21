@@ -23,6 +23,7 @@ func draftOffers(lg *League) []Proposal {
 }
 
 func TestDraftNightWindow(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(11)
 	if ok, why := TradeWindowOpen(lg); !ok || why != "Draft night: trades are open." {
 		t.Fatalf("window during draft: %v %q", ok, why)
@@ -34,6 +35,7 @@ func TestDraftNightWindow(t *testing.T) {
 }
 
 func TestDraftNightPickTradeAndUsedPick(t *testing.T) {
+	t.Parallel()
 	var lg *League
 	var user, mine, other, os int
 	for seed := uint64(11); seed < 40 && other == 0; seed++ {
@@ -90,6 +92,7 @@ func TestDraftNightPickTradeAndUsedPick(t *testing.T) {
 }
 
 func TestDraftNightDrafteeTradableNoTrim(t *testing.T) {
+	t.Parallel()
 	lg := draftLeague(11)
 	user := lg.UserTeamID
 	for lg.DraftOnClock() != user && !lg.DraftDone() {
@@ -170,6 +173,7 @@ func TestDraftNightDrafteeTradableNoTrim(t *testing.T) {
 }
 
 func TestTradeUpOfferOnTheClock(t *testing.T) {
+	t.Parallel()
 	for seed := uint64(1); seed <= 20; seed++ {
 		lg := draftLeague(seed)
 		if len(draftOffers(lg)) != 0 {

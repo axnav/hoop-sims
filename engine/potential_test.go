@@ -17,6 +17,7 @@ func potentialDigest(lg *League) (int, int) {
 }
 
 func TestUneditedPlayersUnchanged(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	playSeason(lg)
 	lg.Offseason()
@@ -45,6 +46,10 @@ func editedPlayer(t *testing.T, lg *League, age, pot int) *Player {
 }
 
 func TestEditedPotentialOldPlayerGrowsToIt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	lg := GenerateLeague(7)
 	p := editedPlayer(t, lg, 28, 92)
 	id, start := p.ID, p.Overall()
@@ -85,6 +90,7 @@ func TestEditedPotentialOldPlayerGrowsToIt(t *testing.T) {
 }
 
 func TestEditedPotentialYoungKeepsIt(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	p := editedPlayer(t, lg, 22, 95)
 	playSeason(lg)
@@ -95,6 +101,7 @@ func TestEditedPotentialYoungKeepsIt(t *testing.T) {
 }
 
 func TestEditedCeilingClearedWhenOverallPassesIt(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	p := editedPlayer(t, lg, 28, 92)
 	ov := 95
@@ -107,6 +114,7 @@ func TestEditedCeilingClearedWhenOverallPassesIt(t *testing.T) {
 }
 
 func TestEditedCeilingSaved(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(7)
 	p := editedPlayer(t, lg, 28, 92)
 	path := filepath.Join(t.TempDir(), "s.json")

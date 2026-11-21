@@ -14,6 +14,7 @@ func plainPlayer(id, v int) *Player {
 }
 
 func TestPersonalityBadgesDeterministic(t *testing.T) {
+	t.Parallel()
 	a, b := GenerateLeague(3), GenerateLeague(3)
 	other := GenerateLeague(4)
 	diff := false
@@ -49,6 +50,7 @@ func TestPersonalityBadgesDeterministic(t *testing.T) {
 }
 
 func TestPersonalityConditions(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	young := plainPlayer(1, 90)
 	young.Age, young.Experience = 20, 1
@@ -89,6 +91,7 @@ func TestPersonalityConditions(t *testing.T) {
 }
 
 func TestProspectsGetNoBadges(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(5)
 	lg.StartSeason()
 	lg.SimRegularSeason()
@@ -126,6 +129,7 @@ func defByKey(t *testing.T, key string) *badgeDef {
 }
 
 func TestBadgeCatalogueShape(t *testing.T) {
+	t.Parallel()
 	if len(badgeDefs) != 37 {
 		t.Fatalf("%d skill badges, want 37", len(badgeDefs))
 	}
@@ -165,6 +169,7 @@ func TestBadgeCatalogueShape(t *testing.T) {
 }
 
 func TestBadgeTiersAndPositionLimits(t *testing.T) {
+	t.Parallel()
 	d := defByKey(t, "rim_protector")
 	mk := func(pos Position, v int) *Player {
 		p := plainPlayer(1, v)
@@ -212,6 +217,7 @@ func TestBadgeTiersAndPositionLimits(t *testing.T) {
 }
 
 func TestBadgesOfOrderTextAndNext(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(2)
 	lg.Season = &Season{Stats: map[int]*PlayerSeason{}}
 	p := plainPlayer(77, 60)
@@ -250,6 +256,7 @@ func TestBadgesOfOrderTextAndNext(t *testing.T) {
 }
 
 func TestPerfBoostsAwardedAndSaved(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(6)
 	lg.StartSeason()
 	lg.SimRegularSeason()
@@ -325,6 +332,7 @@ func TestPerfBoostsAwardedAndSaved(t *testing.T) {
 // The league mean of every hook effect is zero: a player with an average
 // badge load plays like today.
 func TestBadgeEffectsCentred(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	m := lg.badgeMeansNow()
 	var num, den [numHooks]float64
@@ -364,6 +372,7 @@ func TestBadgeEffectsCentred(t *testing.T) {
 }
 
 func TestMentorGrowth(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(8)
 	tm := lg.Teams[0]
 	young, old := tm.Roster[0], tm.Roster[1]
@@ -426,6 +435,7 @@ func TestMentorGrowth(t *testing.T) {
 }
 
 func TestBadgeGameDeterministicAndSaveSafe(t *testing.T) {
+	t.Parallel()
 	lg := GenerateLeague(1)
 	x := lg.SimGame(NewRNG(11), lg.Teams[0], lg.Teams[1])
 	y := lg.SimGame(NewRNG(11), lg.Teams[0], lg.Teams[1])

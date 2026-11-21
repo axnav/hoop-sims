@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // Team systems: six styles of play of our own. A system does two things.
@@ -209,15 +210,18 @@ func badgeName(key string) string {
 	return key
 }
 
-var badgeIndexByKey map[string]int
+var (
+	badgeIndexByKey  map[string]int
+	badgeIndexByOnce sync.Once
+)
 
 func badgeIdx(key string) int {
-	if badgeIndexByKey == nil {
+	badgeIndexByOnce.Do(func() {
 		badgeIndexByKey = map[string]int{}
 		for i := range badgeDefs {
 			badgeIndexByKey[badgeDefs[i].Key] = i
 		}
-	}
+	})
 	if i, ok := badgeIndexByKey[key]; ok {
 		return i
 	}

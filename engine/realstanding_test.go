@@ -31,6 +31,7 @@ func fixtureData() *realData {
 // A target sets the visible overall; the ratings keep their shape and the
 // hidden Impact keeps the formula's value-minus-overall gap.
 func TestStandingTargetOverride(t *testing.T) {
+	t.Parallel()
 	d := fixtureData()
 	row := d.all[2015]["paa"]
 	free := d.rate(row, 0)
@@ -60,6 +61,7 @@ func TestStandingTargetOverride(t *testing.T) {
 }
 
 func TestLoadStanding(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if rows := LoadStanding(dir); rows != nil {
 		t.Fatalf("missing file should give no rows")
@@ -80,6 +82,10 @@ func TestLoadStanding(t *testing.T) {
 
 // Real-data standing: skipped without the private reference file.
 func TestRealStandingMatchesReference(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow; run without -short")
+	}
+	t.Parallel()
 	if _, err := os.Stat(filepath.Join(realDir, "standing.csv")); err != nil {
 		t.Skip("standing.csv not present")
 	}
@@ -103,6 +109,7 @@ func TestRealStandingMatchesReference(t *testing.T) {
 }
 
 func TestAvgRanksTies(t *testing.T) {
+	t.Parallel()
 	got := avgRanks([]float64{10, 30, 10, 20})
 	want := []float64{1.5, 4, 1.5, 3}
 	for i := range want {

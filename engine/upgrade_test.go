@@ -16,6 +16,7 @@ func upgradeLeague(seed uint64) *League {
 }
 
 func TestFindUpgradesPackagesAreAccepted(t *testing.T) {
+	t.Parallel()
 	user := 3
 	total, possible := 0, 0
 	for seed := uint64(1); seed <= 3; seed++ {
@@ -92,6 +93,7 @@ func TestFindUpgradesPackagesAreAccepted(t *testing.T) {
 }
 
 func TestFindUpgradesReadOnly(t *testing.T) {
+	t.Parallel()
 	lg := upgradeLeague(2)
 	before := gmJSON(t, lg)
 	for _, p := range userBest(lg)[:3] {
@@ -115,6 +117,7 @@ func TestFindUpgradesReadOnly(t *testing.T) {
 }
 
 func TestFindUpgradesErrorsAndClosedWindow(t *testing.T) {
+	t.Parallel()
 	lg := upgradeLeague(1)
 	other := lg.Teams[5].Roster[0]
 	if _, err := lg.FindUpgrades(other.ID); err == nil {
@@ -132,6 +135,7 @@ func TestFindUpgradesErrorsAndClosedWindow(t *testing.T) {
 
 // The star of a team has nobody to upgrade to: an empty list with a sentence.
 func TestFindUpgradesNobodyBetter(t *testing.T) {
+	t.Parallel()
 	lg := upgradeLeague(1)
 	best := 0
 	var star *Player
