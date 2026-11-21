@@ -178,6 +178,22 @@ func (p *Player) AttrOf(i int) int {
 	return clamp(rt[attrKeys[i].GroupIdx]+p.AttrOffsets[i], attrFloor, attrCeiling)
 }
 
+// simAttr is attribute i as the game sim reads it: the same hidden Impact
+// shift Effective() applies to the group, then the offset (phase 3).
+func (p *Player) simAttr(i int) float64 {
+	g := clamp(p.Ratings.array()[attrKeys[i].GroupIdx]+p.Impact, 25, 99)
+	return float64(clamp(g+p.AttrOffsets[i], attrFloor, attrCeiling))
+}
+
+// simTend is tendency i for the sim; a player without tendencies (built by
+// hand) reads as a neutral 50.
+func (p *Player) simTend(i int) float64 {
+	if !p.hasAttributes() {
+		return 50
+	}
+	return float64(clamp(p.Tendencies[i], 0, 100))
+}
+
 // Attributes returns the 22 attributes with their names, 25..99.
 func (p *Player) Attributes() []AttrValue {
 	out := make([]AttrValue, NumAttrs)

@@ -28,8 +28,9 @@ func main() {
 
 	simW := make([]float64, engine.NumTeams)
 	type acc struct {
-		name              string
-		pts, reb, ast, gp float64
+		name                                    string
+		pts, reb, ast, gp                       float64
+		ftm, fta, tpa, fga, oreb, stl, blk, min float64
 	}
 	sim := map[string]*acc{}
 	simPts := 0.0
@@ -64,6 +65,14 @@ func main() {
 			a.reb += float64(ps.Reb)
 			a.ast += float64(ps.Ast)
 			a.gp += float64(ps.GP)
+			a.ftm += float64(ps.FTM)
+			a.fta += float64(ps.FTA)
+			a.tpa += float64(ps.TPA)
+			a.fga += float64(ps.FGA)
+			a.oreb += float64(ps.OReb)
+			a.stl += float64(ps.Stl)
+			a.blk += float64(ps.Blk)
+			a.min += float64(ps.Min)
 		}
 	}
 	n := float64(*runs)
@@ -125,6 +134,37 @@ func main() {
 	top("Top scorers", 15, func(r engine.RealPerGame) float64 { return r.PPG }, func(a *acc) float64 { return a.pts / a.gp })
 	top("Top rebounders", 10, func(r engine.RealPerGame) float64 { return r.RPG }, func(a *acc) float64 { return a.reb / a.gp })
 	top("Top assists", 10, func(r engine.RealPerGame) float64 { return r.APG }, func(a *acc) float64 { return a.ast / a.gp })
+
+	// Per-player rates, simulated against real (players with 1000+ real minutes).
+	rr, err := engine.RealPlayerRates(*dir, *season, 1000)
+	check(err)
+	type pair struct {
+		name string
+		get  func(engine.RealRates, *acc) (float64, float64)
+	}
+	rates := []pair{
+		{"FT%", func(r engine.RealRates, a *acc) (float64, float64) { return r.FTPct, a.ftm / a.fta }},
+		{"3PA rate", func(r engine.RealRates, a *acc) (float64, float64) { return r.A3Rate, a.tpa / a.fga }},
+		{"ORB (sim per 36)", func(r engine.RealRates, a *acc) (float64, float64) { return r.ORBPct, a.oreb / a.min * 36 }},
+		{"AST (sim per 36)", func(r engine.RealRates, a *acc) (float64, float64) { return r.ASTPct, a.ast / a.min * 36 }},
+		{"STL per 36", func(r engine.RealRates, a *acc) (float64, float64) { return r.Stl36, a.stl / a.min * 36 }},
+		{"BLK per 36", func(r engine.RealRates, a *acc) (float64, float64) { return r.Blk36, a.blk / a.min * 36 }},
+	}
+	fmt.Printf("Per-player correlation, simulated vs real (1000+ real minutes, sim average 500+ minutes a season):\n")
+	for _, pr := range rates {
+		var xs, ys []float64
+		for id, r := range rr {
+			a := sim[id]
+			if a == nil || a.min/n < 500 || a.fta <= 0 || a.fga <= 0 {
+				continue
+			}
+			x, y := pr.get(r, a)
+			xs = append(xs, x)
+			ys = append(ys, y)
+		}
+		fmt.Printf("  %-18s r = %.3f  (%d players)\n", pr.name, corr(xs, ys), len(xs))
+	}
+	fmt.Println()
 
 	// Talent summary.
 	var all []*engine.Player

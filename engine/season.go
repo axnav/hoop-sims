@@ -32,6 +32,8 @@ type PlayerSeason struct {
 	GP, Min                      int
 	Pts, Reb, Ast, Tov           int
 	FGM, FGA, TPM, TPA, FTM, FTA int
+	// Phase 3 (RULES 4: zero in an old save, so no upgrade step).
+	Stl, Blk, OReb int `json:",omitempty"`
 }
 
 func (p *PlayerSeason) per(v int) float64 {
@@ -43,6 +45,8 @@ func (p *PlayerSeason) per(v int) float64 {
 func (p *PlayerSeason) PPG() float64 { return p.per(p.Pts) }
 func (p *PlayerSeason) RPG() float64 { return p.per(p.Reb) }
 func (p *PlayerSeason) APG() float64 { return p.per(p.Ast) }
+func (p *PlayerSeason) SPG() float64 { return p.per(p.Stl) }
+func (p *PlayerSeason) BPG() float64 { return p.per(p.Blk) }
 
 // Award records a season award winner with the per-game line at the time.
 type Award struct {
@@ -180,6 +184,9 @@ func addStats(m map[int]*PlayerSeason, res *GameResult) {
 			ps.TPA += l.TPA
 			ps.FTM += l.FTM
 			ps.FTA += l.FTA
+			ps.Stl += l.Stl
+			ps.Blk += l.Blk
+			ps.OReb += l.OReb
 		}
 	}
 }

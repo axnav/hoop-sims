@@ -4,17 +4,17 @@ import "math"
 
 // Tunable constants for the possession model.
 const (
-	baseTov       = 0.115
-	foulChance    = 0.27
-	ftBase        = 0.76
+	baseTov       = 0.1255
+	foulChance    = 0.24
+	ftBase        = 0.757
 	assistChance  = 0.80
-	orebBase      = 0.26
-	homeEdge      = 0.018
-	baseInside    = 0.595
-	baseMid       = 0.43
-	baseThree     = 0.35
+	orebBase      = 0.253
+	homeEdge      = 0.0155
+	baseInside    = 0.600
+	baseMid       = 0.432
+	baseThree     = 0.348
 	midShotWeight = 0.45
-	threeShotWt   = 0.9
+	threeShotWt   = 0.93
 	possMean      = 98.0
 	possSD        = 3.0
 	overtimePoss  = 10
@@ -23,6 +23,59 @@ const (
 	shootExp      = 1.3    // shot-share concentration (higher = stars shoot more)
 )
 
+// GameTuning holds the phase-3 coefficients: how the detailed attributes and
+// tendencies (attributes.go) steer the possession model. Attributes are read
+// 25..99 around 60, tendencies 0..100 around 50.
+var GameTuning = GameTuningT{
+	// Shot choice: weight multiplier 1 + coef*(tendency-50)/50.
+	TendInside: 0.35, // mean of Drive and PostUp, on inside shots
+	TendMid:    0.35,
+	TendThree:  0.45,
+	// Inside skill mix: weights of Close, Layup, Dunk, Post; Drive raises Layup
+	// and Dunk, PostUp raises Post and Close (by coef*(tendency-50)/50).
+	InClose: 0.25, InLayup: 0.25, InDunk: 0.20, InPost: 0.15, InDriveMix: 0.3, InPostMix: 0.3,
+	// Fouls and free throws.
+	DrawFoulCoef: 0.0025, // inside foul chance per Draw Foul point over 60
+	FoulTendCoef: 0.0020, // per point of the defence's Foul tendency over FoulTendMid
+	FoulTendMid:  46,
+	FTCoef:       0.004, // FT% per Free Throw point over 60
+	// Turnovers.
+	TovDef:    0.0010, // per point of team Defense over 60
+	TovSteal:  0.0004, // per point of team Steal over 60
+	TovGamble: 0.0002, // per point of team Steal Gamble over GambleMid
+	GambleMid: 46,
+	TovHandle: 0.0008, // per point of Ball Handle over 60 (lowers)
+	// Steals: share of turnovers that are steals = StealShare + StealShareCoef*(team Steal-60).
+	StealShare: 0.50, StealShareCoef: 0.004,
+	GambleOpen: 0.0002, // a gambling defence gives up this much make chance per point over GambleMid
+	// Blocks: share of missed inside shots = BlockShare + BlockShareCoef*(team Block-60);
+	// the same team Block lowers inside make chance by BlockMake per point.
+	BlockShare: 0.36, BlockShareCoef: 0.007, BlockMake: 0.0006,
+	// Defence faced: coefficients per point of team InteriorD (inside) or PerimeterD (mid, three).
+	// Rebounds: Strength over 60 adds this share of a point to a rebound rating.
+	StrengthReb: 0.03,
+	// Assists: weight multiplier 1 + PassTend*(Pass tendency-50)/50; PassVision share of the passing rating.
+	PassTend: 0.35, PassVisionShare: 0.6,
+	// Stamina: minutes he can play before tiring = StaminaBase + StaminaPerPt*(Stamina-60);
+	// each minute over costs FatiguePerMin of make chance.
+	StaminaBase: 33, StaminaPerPt: 0.25, FatiguePerMin: 0.0015,
+	// Speed: possessions per game added per point of team Speed over SpeedMid.
+	SpeedPace: 0.05, SpeedMid: 60,
+}
+
+// GameTuningT is the shape of GameTuning.
+type GameTuningT struct {
+	TendInside, TendMid, TendThree                                float64
+	InClose, InLayup, InDunk, InPost, InDriveMix, InPostMix       float64
+	DrawFoulCoef, FoulTendCoef, FoulTendMid, FTCoef               float64
+	TovDef, TovSteal, TovGamble, GambleMid, TovHandle             float64
+	StealShare, StealShareCoef, GambleOpen                        float64
+	BlockShare, BlockShareCoef, BlockMake                         float64
+	StrengthReb                                                   float64
+	PassTend, PassVisionShare                                     float64
+	StaminaBase, StaminaPerPt, FatiguePerMin, SpeedPace, SpeedMid float64
+}
+
 var minutesByRank = [RosterSize]int{35, 34, 32, 30, 28, 22, 18, 14, 10, 8, 5, 4, 0}
 
 type StatLine struct {
@@ -30,6 +83,7 @@ type StatLine struct {
 	Min                          int
 	Pts, Reb, Ast, Tov           int
 	FGM, FGA, TPM, TPA, FTM, FTA int
+	Stl, Blk, OReb               int // phase 3 (HANDOFF section 24); OReb is the offensive part of Reb
 }
 
 type TeamBox struct {
@@ -89,14 +143,21 @@ func (rc *recorder) at(idx, total, length, period int) {
 
 // side holds per-team precomputed weights for one game.
 type side struct {
-	box              *TeamBox
-	shootW, astW     []float64
-	rebW             []float64
-	eff              []Ratings
-	defense, rebound float64
-	home             bool
-	rec              *recorder
-	bd               *sideBadges
+	box                                                          *TeamBox
+	shootW, astW                                                 []float64
+	orebW, drebW                                                 []float64 // rebound weights by player
+	stlW, blkW                                                   []float64 // steal and block credit weights
+	kindW                                                        [][3]float64
+	inSkill, midSkill, thrSkill, handle, drawF, ftSkill, fatigue []float64
+	eff                                                          []Ratings
+	defense, rebound                                             float64
+	drebound                                                     float64 // team defensive-rebound rating (rebound is the offensive one)
+	intD, perD                                                   float64 // team interior and perimeter defence
+	steal, block                                                 float64 // team Steal and Block ratings
+	gamble, foulT                                                float64 // team Steal Gamble and Foul tendencies
+	home                                                         bool
+	rec                                                          *recorder
+	bd                                                           *sideBadges
 	// From the coach and the system (coach.go, system.go); all zero or the
 	// plain constants without a league.
 	teamAdd float64 // make-chance nudge: coach Offense and team fit, against the league mean
@@ -122,7 +183,7 @@ func newSide(lg *League, t *Team, home bool) *side {
 		sets = make([]BadgeSet, 0, len(pms))
 	}
 	s.bd = newSideBadges(len(pms))
-	var totMin, def, reb float64
+	var totMin, def, reb, dreb, intD, perD, stl, blk, gam, foulT, speed float64
 	var means *badgeMeans
 	var mm float64
 	if lg != nil {
@@ -154,19 +215,67 @@ func newSide(lg *League, t *Team, home bool) *side {
 		fm := float64(m)
 		usageWeight := 0.8 + float64(p.ShotUsage())/250
 		s.shootW = append(s.shootW, fm*math.Pow(scoring, exp)*usageWeight*s.bd.usage[i])
-		pm := float64(rt.Playmaking)
-		s.astW = append(s.astW, fm*math.Pow(pm, 2.5)*s.bd.astMult[i])
-		rb := float64(rt.Rebounding)
-		s.rebW = append(s.rebW, fm*rb*rb)
+		g := &GameTuning
+		a := p.simAttr
+		tn := p.simTend
+		// Shot kind weights (HANDOFF 24, phase 3): tendencies steer the choice.
+		in, mid, three := float64(rt.Inside), float64(rt.Mid), float64(rt.Three)
+		drive, post := tn(TendDrive), tn(TendPostUp)
+		insM := 1 + g.TendInside*((drive+post)/2-50)/50
+		midM := 1 + g.TendMid*(tn(TendMidRange)-50)/50
+		thrM := 1 + g.TendThree*(tn(TendThree)-50)/50
+		s.kindW = append(s.kindW, [3]float64{in * in * insM, mid * mid * midShotWeight * midM, three * three * s.threeWt * thrM})
+		// Skills by shot kind from the detailed attributes.
+		dv, pu := 1+g.InDriveMix*(drive-50)/50, 1+g.InPostMix*(post-50)/50
+		wc, wl, wd, wp := g.InClose*pu, g.InLayup*dv, g.InDunk*dv, g.InPost*pu
+		s.inSkill = append(s.inSkill, (wc*a(AttrCloseShot)+wl*a(AttrLayup)+wd*a(AttrDunk)+wp*a(AttrPostScoring))/(wc+wl+wd+wp))
+		s.midSkill = append(s.midSkill, a(AttrMidRange))
+		s.thrSkill = append(s.thrSkill, a(AttrThreePoint))
+		s.handle = append(s.handle, a(AttrBallHandle))
+		s.drawF = append(s.drawF, a(AttrDrawFoul))
+		s.ftSkill = append(s.ftSkill, a(AttrFreeThrow))
+		// Tiring: minutes beyond what his Stamina allows cost make chance.
+		over := fm - (g.StaminaBase + g.StaminaPerPt*(a(AttrStamina)-60))
+		s.fatigue = append(s.fatigue, math.Max(0, over)*g.FatiguePerMin)
+		pass := g.PassVisionShare*a(AttrPassVision) + (1-g.PassVisionShare)*a(AttrPassAccuracy)
+		s.astW = append(s.astW, fm*math.Pow(pass, 2.5)*s.bd.astMult[i]*(1+g.PassTend*(tn(TendPass)-50)/50))
+		str := g.StrengthReb * (a(AttrStrength) - 60)
+		ob, db := a(AttrOffRebound)+str, a(AttrDefRebound)+str
+		s.orebW = append(s.orebW, fm*ob*ob)
+		s.drebW = append(s.drebW, fm*db*db)
+		sg := tn(TendStealGamble)
+		sv, bv := a(AttrSteal), a(AttrBlock)
+		s.stlW = append(s.stlW, fm*sv*sv*(0.5+sg/100))
+		s.blkW = append(s.blkW, fm*bv*bv)
 		totMin += fm
 		def += fm * float64(rt.Defense)
-		reb += fm * rb
+		reb += fm * ob
+		dreb += fm * db
+		intD += fm * a(AttrInteriorD)
+		perD += fm * a(AttrPerimeterD)
+		stl += fm * sv
+		blk += fm * bv
+		gam += fm * sg
+		foulT += fm * tn(TendFoul)
+		speed += fm * a(AttrSpeed)
 	}
 	s.defense = def/totMin + s.bd.defT
 	s.rebound = reb / totMin
+	s.drebound = dreb / totMin
+	s.intD = intD/totMin + s.bd.defT
+	s.perD = perD/totMin + s.bd.defT
+	s.steal, s.block = stl/totMin, blk/totMin
+	s.gamble, s.foulT = gam/totMin, foulT/totMin
+	s.pace = GameTuning.SpeedPace * (speed/totMin - GameTuning.SpeedMid)
 	if lg != nil {
 		s.bd.finish(means)
+		pre := s.defense
+		pace := s.pace
 		s.applyCoach(lg, t, sys, pms, sets)
+		// The coach and system move the defence number; carry that on to both parts.
+		s.intD += s.defense - pre
+		s.perD += s.defense - pre
+		s.pace += pace // applyCoach sets pace to the system's; keep the speed part too
 	}
 	return s
 }
@@ -243,25 +352,28 @@ func lateAndClose(h, a *side, i, n int) bool {
 }
 
 func possession(r *RNG, off, def *side, clutch bool) {
+	g := &GameTuning
 	for attempt := 0; attempt < 3; attempt++ {
 		si := r.PickWeighted(off.shootW)
 		sl := off.box.Lines[si]
-		rt := off.eff[si]
 
-		tov := baseTov + (def.defense-60)*0.003 - (float64(rt.Playmaking)-60)*0.0008 - off.bd.tovCut[si] + def.bd.stealT
+		tov := baseTov + (def.defense-60)*g.TovDef + (def.steal-60)*g.TovSteal + (def.gamble-g.GambleMid)*g.TovGamble -
+			(off.handle[si]-60)*g.TovHandle - off.bd.tovCut[si] + def.bd.stealT
 		if r.Chance(tov) {
 			sl.Tov++
+			if r.Chance(g.StealShare + g.StealShareCoef*(def.steal-60)) {
+				def.box.Lines[r.PickWeighted(def.stlW)].Stl++
+			}
 			if off.rec != nil {
 				off.rec.add(off, si, EvTov, 0, -1)
 			}
 			return
 		}
 
-		in, mid, three := float64(rt.Inside), float64(rt.Mid), float64(rt.Three)
-		kind := r.PickWeighted([]float64{in * in, mid * mid * midShotWeight, three * three * off.threeWt})
+		kind := r.PickWeighted(off.kindW[si][:])
 
-		if kind == 0 && r.Chance(foulChance+off.bd.foulAdd[si]-def.bd.foulT) {
-			p := ftBase + (mid-60)*0.004 + off.bd.ftAdd[si]
+		if kind == 0 && r.Chance(foulChance+(off.drawF[si]-60)*g.DrawFoulCoef+(def.foulT-g.FoulTendMid)*g.FoulTendCoef+off.bd.foulAdd[si]-def.bd.foulT) {
+			p := ftBase + (off.ftSkill[si]-60)*g.FTCoef + off.bd.ftAdd[si]
 			ftm0 := sl.FTM
 			for i := 0; i < 2; i++ {
 				sl.FTA++
@@ -277,17 +389,17 @@ func possession(r *RNG, off, def *side, clutch bool) {
 			return
 		}
 
-		var base, skill float64
+		var base, skill, defN float64
 		pts := 2
 		switch kind {
 		case 0:
-			base, skill = baseInside, in
+			base, skill, defN = baseInside, off.inSkill[si], def.intD
 		case 1:
-			base, skill = baseMid, mid
+			base, skill, defN = baseMid, off.midSkill[si], def.perD
 		default:
-			base, skill, pts = baseThree, three, 3
+			base, skill, defN, pts = baseThree, off.thrSkill[si], def.perD, 3
 		}
-		p := base + (skill-60)*skillCoef - (def.defense-60)*defCoef
+		p := base + (skill-60)*skillCoef - (defN-60)*defCoef - off.fatigue[si] - (def.gamble-g.GambleMid)*g.GambleOpen
 		if off.home {
 			p += homeEdge
 		}
@@ -296,7 +408,7 @@ func possession(r *RNG, off, def *side, clutch bool) {
 			p += off.bd.clutch[si]
 		}
 		if kind == 0 {
-			p -= def.bd.rimT
+			p -= def.bd.rimT + (def.block-60)*g.BlockMake
 		}
 		sl.FGA++
 		if pts == 3 {
@@ -326,6 +438,9 @@ func possession(r *RNG, off, def *side, clutch bool) {
 			return
 		}
 
+		if kind == 0 && r.Chance(g.BlockShare+g.BlockShareCoef*(def.block-60)) {
+			def.box.Lines[r.PickWeighted(def.blkW)].Blk++
+		}
 		if off.rec != nil {
 			typ := EvMiss2
 			if pts == 3 {
@@ -333,16 +448,17 @@ func possession(r *RNG, off, def *side, clutch bool) {
 			}
 			off.rec.add(off, si, typ, 0, -1)
 		}
-		oreb := orebBase + (off.rebound+off.bd.orebT-def.rebound-def.bd.drebT)*0.004
+		oreb := orebBase + (off.rebound+off.bd.orebT-def.drebound-def.bd.drebT)*0.0032
 		if r.Chance(oreb) {
-			ri := r.PickWeighted(off.rebW)
+			ri := r.PickWeighted(off.orebW)
 			off.box.Lines[ri].Reb++
+			off.box.Lines[ri].OReb++
 			if off.rec != nil {
 				off.rec.add(off, ri, EvOReb, 0, -1)
 			}
 			continue
 		}
-		ri := r.PickWeighted(def.rebW)
+		ri := r.PickWeighted(def.drebW)
 		def.box.Lines[ri].Reb++
 		if off.rec != nil {
 			off.rec.add(def, ri, EvDReb, 0, -1)

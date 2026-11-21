@@ -98,7 +98,22 @@ func TestFlow(t *testing.T) {
 	pid := num(team["roster"].([]any)[0].(M)["id"])
 	c.call("GET", "/api/player/"+itoa(pid), nil, 200)
 	c.call("GET", "/api/schedule?team=3", nil, 200)
-	c.call("GET", "/api/box/last", nil, 200)
+	box := c.call("GET", "/api/box/last", nil, 200)
+	for _, tm := range box["teams"].([]any) {
+		for _, l := range tm.(M)["lines"].([]any) {
+			if _, ok := l.(M)["stl"]; !ok {
+				t.Fatalf("box line without stl/blk: %v", l)
+			}
+			if _, ok := l.(M)["blk"]; !ok {
+				t.Fatalf("box line without blk: %v", l)
+			}
+		}
+	}
+	if pl := c.call("GET", "/api/player/"+itoa(pid), nil, 200); pl["season"] != nil {
+		if _, ok := pl["season"].(M)["spg"]; !ok {
+			t.Fatalf("player season line without spg: %v", pl["season"])
+		}
+	}
 	c.call("POST", "/api/options", M{"noDeadlineStop": true, "noOfferStop": true}, 200)
 	c.call("POST", "/api/sim", M{"toEnd": true}, 200)
 	st = c.call("GET", "/api/state", nil, 200)

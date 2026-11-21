@@ -28,6 +28,7 @@ func statLine(ps *engine.PlayerSeason) any {
 		return nil
 	}
 	return M{"gp": ps.GP, "mpg": float64(ps.Min) / float64(ps.GP), "ppg": ps.PPG(), "rpg": ps.RPG(), "apg": ps.APG(),
+		"spg": ps.SPG(), "bpg": ps.BPG(), "stl": ps.Stl, "blk": ps.Blk,
 		"tpg": float64(ps.Tov) / float64(ps.GP), "fg": pctOf(ps.FGM, ps.FGA), "tp": pctOf(ps.TPM, ps.TPA), "ft": pctOf(ps.FTM, ps.FTA)}
 }
 
@@ -101,9 +102,10 @@ func (s *server) teamPage(r *http.Request) (any, error) {
 	}
 	for _, p := range t.Roster {
 		row := M{"id": p.ID, "name": p.Name, "age": p.Age, "pos": p.PosLabel(), "ovr": p.Overall(), "pot": p.Potential,
-			"starter": starters[p.ID], "gp": 0, "mpg": 0.0, "ppg": 0.0, "rpg": 0.0, "apg": 0.0}
+			"starter": starters[p.ID], "gp": 0, "mpg": 0.0, "ppg": 0.0, "rpg": 0.0, "apg": 0.0, "spg": 0.0, "bpg": 0.0}
 		if ps := lg.Season.Stats[p.ID]; ps != nil && ps.GP > 0 {
 			row["gp"], row["mpg"], row["ppg"], row["rpg"], row["apg"] = ps.GP, float64(ps.Min)/float64(ps.GP), ps.PPG(), ps.RPG(), ps.APG()
+			row["spg"], row["bpg"] = ps.SPG(), ps.BPG()
 		}
 		addInjury(row, p)
 		addContract(row, p)
@@ -181,7 +183,7 @@ func (s *server) player(r *http.Request) (any, error) {
 	career := []M{}
 	for _, c := range lg.Careers[p.ID] {
 		career = append(career, M{"year": c.Year, "team": s.team(c.TeamID), "age": c.Age, "ovr": c.Overall, "pot": c.Potential,
-			"gp": c.GP, "ppg": c.PPG, "rpg": c.RPG, "apg": c.APG})
+			"gp": c.GP, "ppg": c.PPG, "rpg": c.RPG, "apg": c.APG, "spg": c.SPG, "bpg": c.BPG})
 	}
 	out := M{"id": p.ID, "name": p.Name, "age": p.Age, "pos": p.PosLabel(), "ovr": p.Overall(), "pot": p.Potential,
 		"status": status, "team": team, "role": p.ScoringRole(), "usage": p.ShotUsage(),
@@ -297,7 +299,7 @@ func (s *server) boxDTO(b *engine.Box, id string) M {
 		lines := []M{}
 		for _, l := range bt.Lines {
 			lines = append(lines, M{"id": l.PlayerID, "name": l.Name, "pos": l.Pos, "min": l.Min, "pts": l.Pts, "reb": l.Reb,
-				"ast": l.Ast, "tov": l.Tov, "fgm": l.FGM, "fga": l.FGA, "tpm": l.TPM, "tpa": l.TPA, "ftm": l.FTM, "fta": l.FTA})
+				"ast": l.Ast, "tov": l.Tov, "stl": l.Stl, "blk": l.Blk, "fgm": l.FGM, "fga": l.FGA, "tpm": l.TPM, "tpa": l.TPA, "ftm": l.FTM, "fta": l.FTA})
 		}
 		teams = append(teams, M{"team": s.team(bt.TeamID), "score": bt.Score, "lines": lines})
 	}

@@ -4,6 +4,7 @@ package engine
 type CareerRow struct {
 	Year, TeamID, Age, Overall, Potential, GP int
 	PPG, RPG, APG                             float64
+	SPG, BPG                                  float64 `json:",omitempty"` // phase 3; zero in an old save
 }
 
 // SeasonRecord summarises a finished season for the history page.
@@ -29,6 +30,7 @@ type BoxLine struct {
 	Name, Pos                    string
 	Min, Pts, Reb, Ast, Tov      int
 	FGM, FGA, TPM, TPA, FTM, FTA int
+	Stl, Blk, OReb               int `json:",omitempty"` // phase 3; zero in an old save
 }
 
 // BoxTeam is one side of a stored box score.
@@ -56,7 +58,7 @@ func newBox(year, day int, res *GameResult) *Box {
 				continue
 			}
 			bt.Lines = append(bt.Lines, BoxLine{l.Player.ID, l.Player.Name, l.Player.PosLabel(),
-				l.Min, l.Pts, l.Reb, l.Ast, l.Tov, l.FGM, l.FGA, l.TPM, l.TPA, l.FTM, l.FTA})
+				l.Min, l.Pts, l.Reb, l.Ast, l.Tov, l.FGM, l.FGA, l.TPM, l.TPA, l.FTM, l.FTA, l.Stl, l.Blk, l.OReb})
 		}
 		b.Teams[i] = bt
 	}
@@ -107,6 +109,7 @@ func (lg *League) recordSeason() {
 			row := CareerRow{Year: s.Year, TeamID: t.ID, Age: p.Age, Overall: p.Overall(), Potential: p.Potential}
 			if ps := s.Stats[p.ID]; ps != nil {
 				row.GP, row.PPG, row.RPG, row.APG = ps.GP, ps.PPG(), ps.RPG(), ps.APG()
+				row.SPG, row.BPG = ps.SPG(), ps.BPG()
 				row.TeamID = ps.TeamID
 			}
 			lg.Careers[p.ID] = append(lg.Careers[p.ID], row)

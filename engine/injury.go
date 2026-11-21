@@ -28,6 +28,9 @@ var InjuryTuning = struct {
 	// RatePer30 is the chance a player gets hurt in a game in which he plays
 	// 30 minutes. It scales linearly with minutes played.
 	RatePer30 float64
+	// DurabilityPerPt: each Durability point above 60 cuts the chance by this share
+	// (below 60 raises it), kept within [DurabilityMin, DurabilityMax] (HANDOFF 24, phase 3).
+	DurabilityPerPt, DurabilityMin, DurabilityMax float64
 	// AgeStart/AgePerYear: risk multiplier is 1 + AgePerYear*(age-AgeStart),
 	// kept within [AgeMin, AgeMax].
 	AgeStart   int
@@ -45,8 +48,9 @@ var InjuryTuning = struct {
 	// survives the offseason.
 	CarryOverGames int
 }{
-	RatePer30: 0.026,
-	AgeStart:  27, AgePerYear: 0.03, AgeMin: 0.7, AgeMax: 1.5,
+	RatePer30:       0.026,
+	DurabilityPerPt: 0.012, DurabilityMin: 0.5, DurabilityMax: 1.6,
+	AgeStart: 27, AgePerYear: 0.03, AgeMin: 0.7, AgeMax: 1.5,
 	SeriousShare:    0.004,
 	SeriousGamesMin: 40, SeriousGamesMax: 82,
 	AthleticDropMin: 2, AthleticDropMax: 4,
@@ -133,6 +137,7 @@ func (lg *League) afterGame(r *RNG, res *GameResult) {
 			}
 			age := 1 + c.AgePerYear*float64(p.Age-c.AgeStart)
 			age = max(c.AgeMin, min(c.AgeMax, age))
+			age *= max(c.DurabilityMin, min(c.DurabilityMax, 1-c.DurabilityPerPt*(float64(p.AttrOf(AttrDurability))-60)))
 			if !r.Chance(c.RatePer30 * float64(l.Min) / 30 * age) {
 				continue
 			}

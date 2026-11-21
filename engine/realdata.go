@@ -1184,6 +1184,32 @@ func RealPerGameStats(dir string, season int) (map[string]RealPerGame, error) {
 	return out, nil
 }
 
+// RealRates are one real player's season rates, for realcheck's correlations
+// with the simulated ones (phase 3 of HANDOFF section 24).
+type RealRates struct {
+	MP             float64 // minutes
+	FTPct, A3Rate  float64 // free-throw share made; threes per field-goal attempt
+	ORBPct, ASTPct float64 // offensive rebound %, assist %
+	Stl36, Blk36   float64 // per 36 minutes
+}
+
+// RealPlayerRates returns real season rates by player ID for players with
+// at least minMP minutes.
+func RealPlayerRates(dir string, season int, minMP float64) (map[string]RealRates, error) {
+	d, err := loadRealData(dir)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]RealRates{}
+	for pid, r := range d.all[season] {
+		if r.mp < minMP || r.fta <= 0 || r.fga <= 0 {
+			continue
+		}
+		out[pid] = RealRates{r.mp, r.ft / r.fta, r.x3pa / r.fga, r.orbp, r.astp, r.stl / r.mp * 36, r.blk / r.mp * 36}
+	}
+	return out, nil
+}
+
 // RealTeamWins returns real wins by team abbreviation.
 func RealTeamWins(dir string, season int) (map[string]int, error) {
 	rows, err := readCSV(filepath.Join(dir, "Team Summaries.csv"))
