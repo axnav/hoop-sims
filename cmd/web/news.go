@@ -70,10 +70,10 @@ func (s *server) awardRows(as []engine.Award) []any {
 
 // awardsObj is the "awards" object of a history season row and of "current".
 func (s *server) awardsObj(a engine.Awards) M {
-	return s.awardsFrom(a.ROY, a.DPOY, a.SixthMan, a.MIP, a.Coach, a.AllLeague, a.AllRookie)
+	return s.awardsFrom(a.ROY, a.DPOY, a.SixthMan, a.MIP, a.Coach, a.AllLeague, a.AllRookie, a.AllDefensive, a.DPOYVotes)
 }
 
-func (s *server) awardsFrom(roy, dpoy, six, mip engine.Award, coach engine.CoachAward, all [][]engine.Award, rookie []engine.Award) M {
+func (s *server) awardsFrom(roy, dpoy, six, mip engine.Award, coach engine.CoachAward, all [][]engine.Award, rookie []engine.Award, allDef [][]engine.Award, votes []engine.DefVote) M {
 	var c any
 	if coach.Name != "" {
 		c = M{"name": coach.Name, "team": s.team(coach.TeamID), "w": coach.W, "l": coach.L}
@@ -82,7 +82,15 @@ func (s *server) awardsFrom(roy, dpoy, six, mip engine.Award, coach engine.Coach
 	for _, tm := range all {
 		al = append(al, s.awardRows(tm))
 	}
-	return M{"roy": s.award(roy), "dpoy": s.award(dpoy), "sixthMan": s.award(six), "mip": s.award(mip),
+	ad := []any{}
+	for _, tm := range allDef {
+		ad = append(ad, s.awardRows(tm))
+	}
+	vr := []any{}
+	for _, v := range votes {
+		vr = append(vr, M{"id": v.PlayerID, "name": v.Name, "team": s.team(v.TeamID), "first": v.First, "points": v.Points})
+	}
+	return M{"allDefensive": ad, "dpoyVotes": vr, "roy": s.award(roy), "dpoy": s.award(dpoy), "sixthMan": s.award(six), "mip": s.award(mip),
 		"coach": c, "allLeague": al, "allRookie": s.awardRows(rookie)}
 }
 

@@ -91,6 +91,16 @@ func TestNewsAndAwardsAPI(t *testing.T) {
 	if aw["dpoy"] == nil || aw["dpoy"].(M)["playerId"] == nil || aw["coach"].(M)["team"] == nil {
 		t.Fatalf("awards: %v", aw)
 	}
+	// All-Defensive teams and the DPOY voting.
+	ad, ok := aw["allDefensive"].([]any)
+	if !ok || len(ad) != 2 || len(ad[0].([]any)) != 5 || len(ad[1].([]any)) != 5 || ad[0].([]any)[0].(M)["playerId"] == nil {
+		t.Fatalf("allDefensive: %v", aw["allDefensive"])
+	}
+	votes, ok := aw["dpoyVotes"].([]any)
+	if !ok || len(votes) != 5 || num(votes[0].(M)["points"]) < num(votes[1].(M)["points"]) ||
+		num(votes[0].(M)["id"]) != num(aw["dpoy"].(M)["playerId"]) {
+		t.Fatalf("dpoyVotes: %v", aw["dpoyVotes"])
+	}
 	// The MVP's page lists the award.
 	mvp := num(cur["mvp"].(M)["playerId"])
 	pl := c.call("GET", "/api/player/"+itoa(mvp), nil, 200)
@@ -121,6 +131,9 @@ func TestNewsAndAwardsAPI(t *testing.T) {
 	ra := row["awards"].(M)
 	if ra["dpoy"] == nil || len(ra["allLeague"].([]any)) != 3 || ra["roy"] != nil || ra["allRookie"] == nil {
 		t.Fatalf("season row awards: %v", ra)
+	}
+	if len(ra["allDefensive"].([]any)) != 2 {
+		t.Fatalf("archived allDefensive: %v", ra["allDefensive"])
 	}
 	if len(ra["allRookie"].([]any)) != 0 {
 		t.Fatalf("first season has no rookies: %v", ra["allRookie"])

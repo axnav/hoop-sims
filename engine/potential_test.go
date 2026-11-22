@@ -16,15 +16,51 @@ func potentialDigest(lg *League) (int, int) {
 	return o, p
 }
 
+// TestUneditedPlayersUnchanged: two identical leagues from one seed, one player's
+// potential edited in the second; both play the same season and offseason, and
+// every other player ends with the same overall and potential (nothing recorded).
 func TestUneditedPlayersUnchanged(t *testing.T) {
 	t.Parallel()
-	lg := GenerateLeague(7)
-	playSeason(lg)
-	lg.Offseason()
-	o, p := potentialDigest(lg)
-	t.Logf("digest %d %d", o, p)
-	if o != 1231702 || p != 1231626 {
-		t.Fatalf("unedited players changed: got %d %d", o, p)
+	a, b := GenerateLeague(7), GenerateLeague(7)
+	a.Options.Commissioner, b.Options.Commissioner = true, true
+	var edited *Player
+	for _, p := range b.allPlayers() {
+		if p.Overall() >= 70 && p.Overall() <= 80 && (edited == nil || p.Overall() > edited.Overall()) {
+			edited = p
+		}
+	}
+	if edited == nil {
+		t.Fatal("no player to edit")
+	}
+	pot := 95
+	if err := b.EditPlayer(edited.ID, PlayerEdit{Potential: &pot}); err != nil {
+		t.Fatal(err)
+	}
+	for _, lg := range []*League{a, b} {
+		playSeason(lg)
+		lg.Offseason()
+	}
+	type pair struct{ o, p int }
+	want := map[int]pair{}
+	for _, p := range a.allPlayers() {
+		want[p.ID] = pair{p.Overall(), p.Potential}
+	}
+	checked := 0
+	for _, p := range b.allPlayers() {
+		if p.ID == edited.ID {
+			continue
+		}
+		w, ok := want[p.ID]
+		if !ok {
+			t.Fatalf("player %d exists only in the edited league", p.ID)
+		}
+		if got := (pair{p.Overall(), p.Potential}); got != w {
+			t.Fatalf("player %d (%s) changed by another player's edit: %v vs %v", p.ID, p.Name, got, w)
+		}
+		checked++
+	}
+	if checked < 400 {
+		t.Fatalf("only %d players compared", checked)
 	}
 }
 

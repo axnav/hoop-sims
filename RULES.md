@@ -91,7 +91,9 @@ files, this file wins for rules and `HANDOFF.md` wins for current state.
 
    | 160000 | Attributes and tendencies of fictional players (`engine/attributes.go`: `NewRNG(mix64(160000, player id, hash of name))`; offsets and tendencies are saved on the player; save version 5 upgrades old saves with the same rule) |
 
-   Take the next free ten-thousand (170000) for a new feature and add it here and to
+   | 170000 | Defensive Player voting panel (`engine/awards.go`: `NewRNG(mix64(seed, 170000, year))`, 100 voters' noise; result saved in the season's awards) |
+
+   Take the next free ten-thousand (180000) for a new feature and add it here and to
    `ARCHITECTURE.md` section 9, which has the full table with the function that uses each.
 3. Never use `math/rand` or the clock in `engine/` or `cmd/`.
 4. Do not draw random numbers in an order that depends on map iteration.

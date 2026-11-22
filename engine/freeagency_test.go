@@ -52,11 +52,31 @@ func makeRoom(lg *League, n int) {
 	t.DeadMoney = nil // fixture: the cuts above should leave plenty of cap room
 }
 
+// starPoolSeed scans seeds 21 up to 60 for one whose free-agent pool, after the
+// user's team makes room, holds a free agent asking 8000 to 30000 (what
+// TestFreeAgencyFlowAndOffers needs); it fails if none does.
+func starPoolSeed(t *testing.T) uint64 {
+	t.Helper()
+	const first, count = 21, 40
+	for seed := uint64(first); seed < first+count; seed++ {
+		lg := draftDoneLeagueOpt(seed, 0, true)
+		mustBeginFA(t, lg)
+		makeRoom(lg, 6)
+		for _, p := range lg.sortedPool() {
+			if ask, _ := lg.FreeAgentAsk(p); ask >= 8000 && ask <= 30000 {
+				return seed
+			}
+		}
+	}
+	t.Fatalf("no seed from %d to %d has a free agent asking 8000 to 30000", first, first+count-1)
+	return 0
+}
+
 func TestFreeAgencyFlowAndOffers(t *testing.T) {
 	t.Parallel()
-	// In-season development off: the test needs a free agent with an ask of
-	// 8000 to 30000, which seed 21 only has without it (fixture, not a rule).
-	lg := draftDoneLeagueOpt(21, 0, true)
+	// In-season development off, and the first seed from 21 upward whose free-agent
+	// pool (after the user makes room) has a star asking 8000 to 30000.
+	lg := draftDoneLeagueOpt(starPoolSeed(t), 0, true)
 	wantPhase(t, lg, true, PhaseDraftDone, "begin_free_agency")
 	u := lg.Teams[lg.UserTeamID]
 	exp := u.Roster[0]

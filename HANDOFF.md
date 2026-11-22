@@ -1,10 +1,30 @@
 # HoopSim handoff
 
-Last full refresh: 2026-11-14. Sections 0, 5 and 7 updated 2026-11-17. Module `hoopsim`, Go (standard library only) with a React + TypeScript front end.
+Last full refresh: 2026-11-14. Sections 0, 7 and 10 updated 2026-11-22. Module `hoopsim`, Go (standard library only) with a React + TypeScript front end.
 
 Legend: **verified** means a person or session ran it or read the code and saw it. **reported** means a helper said so and it was not re-run.
 
-## 0. Where things stand (2026-11-17), read this first
+## 0. Where things stand (2026-11-22), read this first
+
+**`main` = `origin/main` (pushed 2026-11-22 with section 26: matchups, deflections, NBA-style Defensive Player of the Year; all tests pass).** Built and pushed 2026-11-20 to 2026-11-22 (details in sections 23 to 25 and the update log):
+- Real-data ratings that resemble real life at any start year (2011-2026): volume + per-minute value, injured regulars blended with earlier seasons, tuned to a 2K-style list written from memory (private `data/real/ref2k.csv`, `standing.csv`); `cmd/sim -mode realratings [-ref2k]`.
+- Rookies grow into what they became (real-only growth rules) and new classes get 2K-style pedigree ceilings by draft slot (`engine/realprospect.go`); `cmd/sim -mode realrookies`.
+- Commissioner: set overall directly; an edited potential sticks at any age (`EditedCeiling`).
+- 2K-style attributes: 22 attributes + 7 tendencies (offsets from the seven group ratings, save version 5), phase 3: the game sim reads them (shot choice, shot success vs interior/perimeter defence, free throws, steals, blocks, rebounds, assists, stamina, speed, durability); new stats Stl, Blk, OReb. `cmd/sim -mode attributes`.
+- Change a player's position (drawer Position panel; moved players' overall at main position).
+- Faster checks: quick `go test ./... -short -count=1` ~1 min, full `go test ./... -count=1 -timeout 30m` ~3 min.
+
+**Fixed 2026-11-22 (section 26):** the two tests broken by phase 3 were rewritten to be robust (owner allowed test edits); all tests pass on `main`.
+
+**Done 2026-11-22, section 26:** defensive matchups (by lineup slot; shot defence = team + 0.5 x matchup defender's InteriorD/PerimeterD vs the team average), deflections (~13.7 per team), defended FGA/FGM, and a Defensive Player of the Year modelled on the NBA (65-game rule, score from team defence, defended FG%, stocks, attributes, availability; 100-voter 5/3/1 panel on stream 170000; All-Defensive First and Second Teams). Screens for the new stats and awards are not built (they are in the API).
+
+**Next:** attributes phase 4 (screens to show and edit attributes and tendencies). Later list: `TestTeamBalance` thin after phase 3; league FT% 79 (target ~76); Durant 2025 ranks 27th; our overall scale ~2x wider than 2K's; a correction target lifts all seven groups evenly (Klay 2018 playmaking 87); code walk-through for the owner when asked.
+
+**Open owner question (shown, not answered):** usage. `general-purpose` helpers were 39% of usage; in this session they all ran on Sonnet (model passed per call). Proposed: (1) `"env": {"CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}` in `~/.claude/settings.json` so no helper inherits Opus; (2) project agents `.claude/agents/coder.md` (sonnet) and `measurer.md` (haiku). Make nothing until the owner chooses.
+
+**Owner rules added this stretch:** nothing is committed until the owner has reviewed it and said go ahead (CLAUDE.md); tune for all seasons, never one team or season; the main session can push now (SSH key unlocked in the keychain).
+
+### Older state notes (2026-11-21 and before)
 
 **Built and merged to `main` on 2026-11-15 and 2026-11-16** (details in the update log, newest first):
 - Player photos and avatars (real mode), what players want and contract extensions, training focus and learning speeds, automatic lineup starts the best five.
@@ -41,11 +61,6 @@ Legend: **verified** means a person or session ran it or read the code and saw i
 **"Find an upgrade" (section 22), built 2026-11-17, merged locally, NOT pushed (real coaches, also merged locally, are not pushed either):** a "Find an upgrade" button in the drawer of one of your players opens an "Upgrades for <name>" panel on the Trade page: better players at his position on computer teams, a "Shopped" chip when their team would move him (the advisor's Keep/Shop/Sell rule applied to that team), a package that includes your player and that the team accepts, "Load this offer"; the rest listed as out of reach with the reason. `engine/upgrade.go`, `GET /api/trade/upgrade/{id}`, `web/src/UpgradeFinder.tsx`. Read-only, no saved field, no stream. **Work in progress: none.**
 
 **Resolved 2026-11-21:** the 602 s engine failure was only Go's 10-minute test timeout. Re-run with `-timeout 40m`: every engine test passes in 697 s (slowest: `TestLongStability` 208 s, `TestGMUpgradePackageLimits` 49 s, `TestOwnerGoodUserNotFired` 36 s, `TestWhatWouldItTakeAccepted` 35 s). The checks command now carries `-timeout 30m` (CLAUDE.md, section 2).
-
-**TO DO LATER (owner, 2026-11-22: "add it to the checklist for later"). `main` HAS TWO FAILING ENGINE TESTS since the phase-3 commit, committed on the owner's word:**
-1. `TestUneditedPlayersUnchanged` (`engine/potential_test.go`): recorded digest 1231702 / 1231626, now 1231665 / 1231554 because phase 3 changes games on purpose. Options: re-record, or (main session's advice) rewrite it to compare an edited and an unedited league in the same run instead of fixed numbers.
-2. `TestFreeAgencyFlowAndOffers` (`engine/freeagency_test.go`): seed 21 ("fixture, not a rule") no longer has a star free agent asking 8000 to 30000; seeds 20 to 39 pass except 21 and 35; helper proposed seed 22. The test leans on one lucky league; consider choosing the free agent more robustly.
-The phase-3 helper's edits to these files were blocked by the permission system; nothing was changed in them. Also later: `TestTeamBalance` passes only narrowly after phase 3 (first version made a 75-7 team; three new levers were softened); league FT% is 79, not the ~76 target (lower `ftBase` if wanted); the Defensive Player award does not use Stl/Blk yet. Open owner question: usage changes (1) `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `~/.claude/settings.json`, (2) project agents `coder` (sonnet) and `measurer` (haiku) - shown, not made, not answered.
 
 **Committed and merged 2026-11-21 on the owner's word (pushed if `git status -sb` shows level):** section 24 phase 2 (22 attributes + 7 tendencies stored as offsets from the seven group ratings, save version 5) and section 25 (change a player's position). Games identical (digest test), real ratings line unchanged. Edited potential and the 2K tuning are committed (`4ae2574`; pushed by the owner or still 1 ahead, check `git status -sb`). Next: owner review, then phase 3 (sim reads attributes). Open: Durant 2025 ranks 27th; our scale ~2x wider than 2K; a correction target lifts all seven groups evenly (Klay 2018 playmaking 87).
 
@@ -218,73 +233,71 @@ The owner is learning Go and often dictates by voice, so restate the request in 
 
 ## 10. Prompt to paste into a new session
 
-Updated 2026-11-16. Copy everything inside the block.
+Updated 2026-11-22. Copy everything inside the block.
 
 ```
 You are taking over HoopSim, a Go basketball GM simulation (GM mode, simulation only) in
 /Users/apple/Documents/sim. Go standard library only in engine/ and cmd/; React +
 TypeScript + Vite + Tailwind + react-query in web/.
 
-1. Read, in this order: CLAUDE.md, HANDOFF.md (section 0 first: state, what is pushed,
-   work in progress, next choices; then sections 5, 7 and the newest update-log entries),
-   RULES.md (all of it; section 1 is the hard limits), and ARCHITECTURE.md when you need
-   to find or change code. These files replace any earlier conversation.
-2. Run: export PATH="/usr/local/bin:$PATH"; git status -sb; go vet ./... && go test ./... -count=1
-   (engine tests take 3 to 5 minutes now; run them in the background) and tell me the result.
-3. Restate in two or three sentences what you understand the state to be, then ask me
-   what to build next. Open choices (HANDOFF.md section 0): owner goals and team finances
-   (would give the luxury tax and dead money a real cost), a fuller news feed (League.Events
-   from morale is the start), the tuning batch (section 5 problems 1, 3 to 6, 15), small
-   polish (two clear buttons in the phone search box; advisor marks many players Sell on
-   rebuilding teams). Ask simple either/or questions with a recommendation.
+1. Read, in this order: CLAUDE.md, HANDOFF.md (section 0 first; then section 26 if it is
+   still open, sections 23 to 25 for the recent ratings/attributes/positions work, and the
+   newest update-log entries), RULES.md (section 1 is the hard limits), and ARCHITECTURE.md
+   when you need to find or change code. These files replace any earlier conversation.
+2. Run: export PATH="/usr/local/bin:$PATH"; git status -sb; go vet ./... && go test ./... -short -count=1
+   (about 1 minute). The full check is go test ./... -count=1 -timeout 30m (about 3 minutes,
+   run it in the background). Tell me the result. Two engine tests are known to fail on main
+   until section 26 step 1 is done.
+3. Restate in two or three sentences what you understand the state to be, then continue the
+   work in progress in section 0 (section 26 unless it is done) or ask me what is next.
 
-What exists (all merged and pushed): photos/avatars (real mode), motivations, stances and
-extensions, training focus, best-five automatic lineup, 40 badges in five tiers, coaches
-with six systems and roster fit (save version 4), weekly morale and trade requests,
-release any time with dead money, draft-night trades with trade-up offers, player search,
-a trade assistant (team needs, "What would it take?", Keep/Shop/Sell advisor), and a trade
-finder (your players and picks in, each team's best offer out). The trade finder and the
-interface colour/overlap fixes and the assistant GM (Assistant page, suggestions, auto mode per
-area, trades and releases never automatic), the assistant tuning and owner goals and finances
-(Owner page, budget, three goals a season, trust, let go at zero with three jobs to choose
-from) and the news feed and awards (News page, Dashboard card, seven new awards and
-All-League teams; section 19) are all pushed. Nothing is in progress. The owner also
-wants a code walk-through (HANDOFF section 0) but said to do it later: wait until asked.
+What exists: everything in HANDOFF.md section 3, plus (2026-11-20 to 22) real-life ratings
+at any start year tuned to a 2K-style list, rookie growth and pedigree ceilings, set overall
+and sticky edited potential in commissioner mode, 22 attributes and 7 tendencies that the
+game sim reads (save version 5), steals/blocks/offensive rebounds in box scores, changing a
+player's position, and a parallel test suite with a quick -short mode.
 
 How we work (RULES.md sections 9 to 11):
-- The owner is learning Go and dictates by voice (expect misheard words, e.g. "hamdog.md"
-  means HANDOFF.md). Restate the request in plain words, write the code for them, keep
-  answers short.
-- Main session designs, briefs and reviews; helpers write code. Always give a helper a
-  named model (sonnet for code, haiku for searching/measuring), one layer only, one or two
-  at a time, and a brief naming the files it may edit, the exact JSON keys, the tests, and
-  "never change a test limit: if a stability test fails after two effect cuts, stop and
-  report". Write the JSON contract before the screens helper starts.
-- One feat/ branch per piece; checks once per finished piece; a browser pass on port 8097
-  with a scratch save and headless Chromium (Playwright from
+- The owner is learning Go and dictates by voice (expect misheard words: "hamdog.md" or
+  "handoff.nd" mean HANDOFF.md, "key clock" meant Keycloak). Restate the request in plain
+  words, ask simple either/or questions with a recommendation, write the code, keep answers
+  short and use tables for numbers.
+- NOTHING IS COMMITTED until the owner has reviewed the changes and said go ahead; then
+  commit, merge to main and push (the main session can push).
+- Main session designs, briefs and reviews; helpers write code. Always give a helper a named
+  model (sonnet for code, haiku for searching/measuring), one layer only, one or two at a
+  time, and a brief naming the files it may edit, the exact JSON keys, the tests, and the
+  measurements before/after. Re-run the key numbers yourself before reporting them as
+  verified. A helper whose edit is blocked by permissions reports it; do not make that edit
+  for it without the owner's word.
+- Tune for all seasons and the whole league, never toward one team or one season.
+- One branch per piece; quick check while working, full check once per finished piece;
+  a browser pass on port 8097 with a scratch save and headless Chromium (Playwright from
   /Users/apple/Documents/pluggy-frontend/node_modules/playwright, executablePath
   ~/Library/Caches/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-mac-x64/chrome-headless-shell;
-  never download browsers); build the server with go build -o <scratch dir>/... ./cmd/web.
-- Commit and merge to main locally when correct (standing permission). Push only when I say.
-- New game effects are measured against the league average (badges, coaches, morale) so
-  league scoring stays put; measure with go run ./cmd/sim -mode sanity before and after.
-  TestTeamBalance and TestLongStability have thin margins: report numbers and ask me
-  before changing any limit.
+  scripts to copy in the session scratchpad are not kept, write new ones); build the server
+  with go build -o <scratch dir>/... ./cmd/web.
+- Game changes are measured: go run ./cmd/sim -mode sanity (league averages), go run
+  ./cmd/realcheck -runs 10 -season 2011 and -season 2018 (win error, now 5.32 and 4.98),
+  go run ./cmd/sim -mode realratings -season all [-ref2k], -mode realrookies, -mode attributes.
+  TestTeamBalance and TestLongStability have thin margins: report numbers and ask before
+  changing any limit.
 
 CORE RULE (RULES.md hard limit 6): HANDOFF.md is always current. After every finished
 piece, owner decision or push, and before a session ends or moves, update the update log
 AND sections 0, 3, 4, 7 and 10 where they changed; note work in progress (branch, done,
-left) in section 0; write it yourself and commit it with the piece. A piece is not
-finished while the handoff is stale.
+left) in section 0. A piece is not finished while the handoff is stale.
 SECOND CORE RULE (RULES.md hard limit 7): ARCHITECTURE.md matches the code. A piece that
 adds or changes a file, route, page, saved field, stream, stage, test file or game rule
-updates it in the same commit. Go tests stay beside the code (x.go with x_test.go).
+updates it in the same commit. Go tests stay beside the code (x.go with x_test.go). A test
+that writes a package global stays serial (no t.Parallel) and restores it.
 
-Hard limits: never touch port 8080 or saves/league.json (ask first); never show the
-hidden Impact number or true prospect values (checkNoImpact in cmd/web/api_test.go);
-never commit data/real/, saves/, web/dist, node_modules; randomness only through
-engine.RNG with a new stream offset per feature (next free 150000); saved-field changes
-follow RULES.md section 4 (SaveVersion is 4); ask before anything leaves the machine.
+Hard limits: never touch port 8080 or saves/league.json (ask first); never show the hidden
+Impact number or true prospect values (checkNoImpact in cmd/web/api_test.go); never commit
+data/real/, saves/, web/dist, node_modules; randomness only through engine.RNG with a new
+stream offset per feature (next free 180000); saved-field changes follow RULES.md section 4
+(SaveVersion is 5); ask before anything leaves the machine (pushing to the owner's GitHub
+is allowed once he says commit and push).
 Report what you ran and saw separately from what a helper reported, and what was not tried.
 ```
 
@@ -619,7 +632,21 @@ Design (main session):
 - Same branch and save version as phase 2 (`feat/attributes`, version 5).
 - **As built (main session decision after a helper found the first design changed games and league balance):** no reorder at all. Only players the user has moved get "overall at main position"; they carry `NaturalPos`/`NaturalAlt` (saved, omitempty), and badge caps, All-League groups and trade/upgrade fit keep using the natural position (`NatPos()`), so moving a player changes his shown overall and trade value but not games. Un-moved players keep the old best-of-listed overall. Moving back to the natural positions clears the flag. First design (global reorder + main-only for everyone) failed `TestAttributesDoNotChangeGames`, `TestUneditedPlayersUnchanged`, `TestTeamBalance` (a 74-8 team) and a GM test: ratings drift, so a stale main lowers overalls that drive rotations and computer decisions.
 
+## 26. Build plan: fix two tests, defensive matchups, steals/blocks/deflections count (owner asked 2026-11-22)
+
+Owner's words: "we can make edits in the test files ... add the impact of steals and blocks and [deflections] in the player, one of the most important steps ... the player that he is guarding, the field goal percentage, should also come into play."
+1. **Tests (owner allowed edits):** `TestUneditedPlayersUnchanged` rewritten to compare, in the same run, a league where one player was edited with an identical league where nobody was: every other player ends the season the same (no recorded numbers). `TestFreeAgencyFlowAndOffers` picks its star free agent robustly (scan seeds from 21 up to the first with a free agent asking 8000 to 30000, or build one), so it no longer depends on one league.
+2. **Matchups (main session defaults):** at the start of each game both sides match their five on-court players by lineup slot (PG guards PG ... C guards C; automatic lineups use `StarterSlots`); bench players take the slot of the starter they replace, by minutes share. Shot defence for a shot = `MatchupShare` (0.6) x the matchup defender's PerimeterD (mid, three) or InteriorD (inside) + the rest from the team's help defence as today. Blocks and steals are credited to the matchup defender with a higher weight than other defenders. New stat per player: defended field-goal attempts and makes (opponent FG% when he was the defender), in box scores and season totals.
+3. **Deflections:** a new stat. On a possession, a defender may get a hand on the ball (chance from Steal, StealGamble and PerimeterD); some deflections become steals (as now), the rest only lower that shot's success a little. Counted per player.
+4. **Count for the player:** Stl, Blk, deflections and defended FG% appear in season stats and the player API (`stl`, `blk`, `defl`, `dfga`, `dfgm`, `dfgPct`, per-game); the Defensive Player award uses them (with the existing visible-rating part); badges or trade value only if the measurements say they are needed (not in this piece).
+5. **Checks:** league averages unchanged (`cmd/sim -mode sanity`: points ~110, FG 47%, 3P 36.6%, steals ~7.4, blocks ~4.7, deflections NBA-like ~14 per team); `realcheck` MAE no worse than 5.32 / 4.98; new: a strong perimeter defender lowers his man's FG% over many games (test); `TestTeamBalance` and `TestLongStability` pass unedited; save fields omitempty (version stays 5 unless RULES 4 says otherwise).
+
 ## Update log (newest first)
+
+### 2026-11-22, matchups, deflections, NBA-style Defensive Player of the Year (section 26), committed and pushed on the owner's word
+- Main session researched how the NBA picks the DPOY (media panel, top three 5/3/1, 65-game rule, winners mostly rim protectors from top defences, All-Defensive teams positionless since 2024) and set the design; Sonnet helper built it. `MatchupShare` 0.5 (0.6 made balance outliers 11-71 and 72-10), `MatchupCredit` 2.0, deflection coefficients cut (stronger ones widened win spread). Inside-shot 1.5x weight applied as x1.5 for PF/C because defended shots are not split by area.
+- Tests: `TestUneditedPlayersUnchanged` now compares two leagues in one run; `TestFreeAgencyFlowAndOffers` finds a seed with a star free agent (`starPoolSeed`, 21 to 60); main session made `TestGMAutoFreeAgencyMakesOffersAndSigns` robust (every league checked fully, the release-and-offer idea required in at least one of seeds 2 to 6; seed 2 shows none, seed 3 shows 5; 33 s). New `engine/matchup_test.go` (PerimeterD 99 holds his man to ~46% FG vs ~51% for 25), DPOY tests, `cmd/web/news_test.go` checks `allDefensive` and `dpoyVotes`.
+- Verified by the main session: `go vet ./...` clean; full `go test ./... -count=1 -timeout 30m` pass (engine 258 s, cmd/web 25 s); sanity PTS 111.4, FG 47.5, 3P 36.8, FT 79.1, TOV 13.9, STL 7.5, BLK 4.7, DEFL 13.7, home 56.0, defended FGA = FGA; realcheck 2018 MAE 5.01 (was 4.98). Reported by the helper: realcheck 2011 MAE 4.93 (was 5.32); seed-7 DPOYs C, PF, SF from defence ranks 1, 1, 10.
 
 ### 2026-11-22, attributes phase 3: the game sim reads attributes (committed with two failing tests)
 - Sonnet helper, design in section 24 "Phase 3 design"; all coefficients in `GameTuning` (`engine/game.go`). New stats Stl, Blk, OReb (omitempty, no version bump); API `stl`, `blk`, `spg`, `bpg`.

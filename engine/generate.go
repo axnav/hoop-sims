@@ -143,7 +143,13 @@ func (t *Team) StarterSlots() [5]*Player {
 		copy(out[:], rot)
 		return out
 	}
-	five := rot[:5]
+	return seatFive(rot[:5])
+}
+
+// seatFive seats five players in the slots PG..C by the best total OverallAt
+// (first assignment found in a fixed order wins ties).
+func seatFive(five []*Player) [5]*Player {
+	var out [5]*Player
 	var cur, best [5]int
 	var used [5]bool
 	bestSum := -1

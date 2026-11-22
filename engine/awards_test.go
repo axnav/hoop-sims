@@ -217,3 +217,96 @@ func TestOldSaveWithoutNewFieldsPlaysOn(t *testing.T) {
 		t.Fatal("no news after playing on")
 	}
 }
+
+// defenceRanks returns each team's rank (1 = fewest points allowed per game).
+func defenceRanks(s *Season) []int {
+	pa := make([]float64, NumTeams)
+	gp := make([]float64, NumTeams)
+	for _, g := range s.Games {
+		if g.Played {
+			pa[g.Home] += float64(g.AwayScore)
+			pa[g.Away] += float64(g.HomeScore)
+			gp[g.Home]++
+			gp[g.Away]++
+		}
+	}
+	rank := make([]int, NumTeams)
+	for i := range rank {
+		rank[i] = 1
+		for j := range pa {
+			if pa[j]/gp[j] < pa[i]/gp[i] {
+				rank[i]++
+			}
+		}
+	}
+	return rank
+}
+
+func TestDefensivePlayerAward(t *testing.T) {
+	t.Parallel()
+	topDef, total, bigWins := 0, 0, 0
+	for _, seed := range []uint64{1, 2, 3} {
+		lg := GenerateLeague(seed)
+		for y := 0; y < 2; y++ {
+			lg.StartSeason()
+			lg.SimRegularSeason()
+			s := lg.Season
+			a := s.Awards
+			ps := s.Stats[a.DPOY.PlayerID]
+			if ps == nil {
+				t.Fatalf("seed %d: no DPOY", seed)
+			}
+			need := int(0.5 + DefenseTuning.MinGameShare*float64(s.Wins[ps.TeamID]+s.Losses[ps.TeamID]))
+			if ps.GP < need || mpg(ps) < DefenseTuning.MinMPG {
+				t.Fatalf("seed %d: DPOY not eligible: %d games, %.1f mpg", seed, ps.GP, mpg(ps))
+			}
+			if len(a.DPOYVotes) != DefenseTuning.TopSaved || a.DPOYVotes[0].PlayerID != ps.PlayerID {
+				t.Fatalf("votes: %+v", a.DPOYVotes)
+			}
+			first, pts := 0, 0
+			for _, v := range a.DPOYVotes {
+				first += v.First
+				pts += v.Points
+			}
+			if first > DefenseTuning.Voters || pts > 9*DefenseTuning.Voters {
+				t.Fatalf("impossible vote totals: %+v", a.DPOYVotes)
+			}
+			if len(a.AllDefensive) != 2 || len(a.AllDefensive[0]) != 5 || len(a.AllDefensive[1]) != 5 {
+				t.Fatalf("all-defensive teams: %+v", a.AllDefensive)
+			}
+			if a.AllDefensive[0][0].PlayerID != ps.PlayerID {
+				t.Fatalf("the winner should lead the first team")
+			}
+			total++
+			if defenceRanks(s)[ps.TeamID] <= 10 {
+				topDef++
+			}
+			if p := lg.FindPlayer(ps.PlayerID); p != nil && (p.NatPos() == PF || p.NatPos() == C) {
+				bigWins++
+			}
+			lg.SimPlayoffs()
+			lg.Offseason()
+		}
+	}
+	t.Logf("DPOY from a top-10 defence %d of %d; big men won %d", topDef, total, bigWins)
+	if topDef*2 <= total {
+		t.Errorf("only %d of %d winners come from a top-10 defence", topDef, total)
+	}
+	if bigWins == 0 {
+		t.Error("no big man won the Defensive Player award")
+	}
+}
+
+func TestDefensiveVotingDeterministic(t *testing.T) {
+	t.Parallel()
+	run := func() Awards {
+		lg := GenerateLeague(7)
+		lg.StartSeason()
+		lg.SimRegularSeason()
+		return lg.Season.Awards
+	}
+	a, b := run(), run()
+	if !reflect.DeepEqual(a.DPOYVotes, b.DPOYVotes) || !reflect.DeepEqual(a.AllDefensive, b.AllDefensive) {
+		t.Fatal("defensive voting differs between two runs of the same seed")
+	}
+}

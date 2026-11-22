@@ -34,6 +34,8 @@ type PlayerSeason struct {
 	FGM, FGA, TPM, TPA, FTM, FTA int
 	// Phase 3 (RULES 4: zero in an old save, so no upgrade step).
 	Stl, Blk, OReb int `json:",omitempty"`
+	// HANDOFF 26: deflections, and shots taken (made) by the men he guarded.
+	Defl, DFGA, DFGM int `json:",omitempty"`
 }
 
 func (p *PlayerSeason) per(v int) float64 {
@@ -47,6 +49,16 @@ func (p *PlayerSeason) RPG() float64 { return p.per(p.Reb) }
 func (p *PlayerSeason) APG() float64 { return p.per(p.Ast) }
 func (p *PlayerSeason) SPG() float64 { return p.per(p.Stl) }
 func (p *PlayerSeason) BPG() float64 { return p.per(p.Blk) }
+func (p *PlayerSeason) DPG() float64 { return p.per(p.Defl) }
+
+// DFGPct is the field-goal percentage of the shots taken by the men he guarded
+// (0 to 1); 0 with no attempts.
+func (p *PlayerSeason) DFGPct() float64 {
+	if p.DFGA == 0 {
+		return 0
+	}
+	return float64(p.DFGM) / float64(p.DFGA)
+}
 
 // Award records a season award winner with the per-game line at the time.
 type Award struct {
@@ -67,6 +79,9 @@ type Awards struct {
 	Coach                    CoachAward
 	AllLeague                [][]Award // three teams of five: G, G, F, F, C
 	AllRookie                []Award
+	// HANDOFF 26: Defensive Player voting (top five) and the two All-Defensive teams; empty in an old save.
+	DPOYVotes    []DefVote `json:",omitempty"`
+	AllDefensive [][]Award `json:",omitempty"`
 }
 
 type Season struct {
@@ -187,6 +202,9 @@ func addStats(m map[int]*PlayerSeason, res *GameResult) {
 			ps.Stl += l.Stl
 			ps.Blk += l.Blk
 			ps.OReb += l.OReb
+			ps.Defl += l.Defl
+			ps.DFGA += l.DFGA
+			ps.DFGM += l.DFGM
 		}
 	}
 }

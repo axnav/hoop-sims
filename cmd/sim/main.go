@@ -128,7 +128,7 @@ func main() {
 		fmt.Printf("\nFinal: %d-%d\n", g.Home.Score, g.Away.Score)
 	}
 
-	var pts, fgm, fga, tpm, tpa, ftm, fta, reb, oreb, ast, tov, stl, blk, homeWins, hi int
+	var pts, fgm, fga, tpm, tpa, ftm, fta, reb, oreb, ast, tov, stl, blk, homeWins, hi, defl, dfga int
 	for i := 0; i < *games; i++ {
 		a := r.IntN(len(lg.Teams))
 		b := r.IntN(len(lg.Teams) - 1)
@@ -153,6 +153,8 @@ func main() {
 				tov += l.Tov
 				stl += l.Stl
 				blk += l.Blk
+				defl += l.Defl
+				dfga += l.DFGA
 				oreb += l.OReb
 				hi = max(hi, l.Pts)
 			}
@@ -165,9 +167,10 @@ func main() {
 		float64(pts)/n, pct(fgm, fga), pct(tpm, tpa), pct(ftm, fta), float64(reb)/n,
 		float64(ast)/n, float64(tov)/n, float64(tpa)/n, float64(fta)/n,
 		100*float64(homeWins)/float64(*games), hi)
-	fmt.Printf("FGA %.1f  3PA share %.1f%%  FTA/FGA %.3f  OREB %.1f  OREB%% %.1f  STL %.1f  BLK %.1f\n",
+	fmt.Printf("FGA %.1f  3PA share %.1f%%  FTA/FGA %.3f  OREB %.1f  OREB%% %.1f  STL %.1f  BLK %.1f  DEFL %.1f\n",
 		float64(fga)/n, pct(tpa, fga), float64(fta)/float64(fga), float64(oreb)/n,
-		pct(oreb, fga-fgm), float64(stl)/n, float64(blk)/n)
+		pct(oreb, fga-fgm), float64(stl)/n, float64(blk)/n, float64(defl)/n)
+	fmt.Printf("Defended FGA %.1f (equals FGA: %v)\n", float64(dfga)/n, dfga == fga)
 }
 
 func percentile(values []int, p float64) int {

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"math"
 	"sort"
 )
 
@@ -19,10 +20,6 @@ var AwardTuning = struct {
 	MinGames, RookieMinGames int
 	// Production score = PPG + RebW * RPG + AstW * APG (the same weights as MVP).
 	RebW, AstW float64
-	// Defensive Player of the Year: score = (Defense + DPOYRebW * Rebounding) *
-	// min(1, minutes per game / DPOYFullMinutes) + DPOYTeamW * (league mean points
-	// allowed per game - his team's). Needs DPOYMinMPG minutes per game.
-	DPOYRebW, DPOYFullMinutes, DPOYTeamW, DPOYMinMPG float64
 	// Sixth Man: not among his team's SixthTop players by minutes per game,
 	// at least SixthMinMPG minutes per game; best production score.
 	SixthTop    int
@@ -38,7 +35,6 @@ var AwardTuning = struct {
 }{
 	MinGames: 50, RookieMinGames: 30,
 	RebW: 0.5, AstW: 0.7,
-	DPOYRebW: 0.2, DPOYFullMinutes: 32, DPOYTeamW: 1.5, DPOYMinMPG: 20,
 	SixthTop: 5, SixthMinMPG: 15,
 	MIPMinGain:     2,
 	CoachImproveW:  0.6,
@@ -174,7 +170,7 @@ func (lg *League) computeLeagueAwards() {
 		}
 	}
 
-	var rookies, dpoy, sixth, mip, mvpStyle []cand
+	var rookies, sixth, mip, mvpStyle []cand
 	for _, c := range all {
 		ps, p := c.ps, c.p
 		if ps.GP == 0 || ps.TeamID < 0 || ps.TeamID >= NumTeams {
@@ -191,10 +187,6 @@ func (lg *League) computeLeagueAwards() {
 		}
 		wp := float64(s.Wins[ps.TeamID]) / float64(max(1, s.Wins[ps.TeamID]+s.Losses[ps.TeamID]))
 		mvpStyle = append(mvpStyle, cand{ps, p, ps.prod() * (0.5 + wp)})
-		if m := mpg(ps); m >= t.DPOYMinMPG {
-			def := (float64(p.Ratings.Defense) + t.DPOYRebW*float64(p.Ratings.Rebounding)) * minF(1, m/t.DPOYFullMinutes)
-			dpoy = append(dpoy, cand{ps, p, def + t.DPOYTeamW*(meanPA-pa[ps.TeamID])})
-		}
 		if !top[ps.PlayerID] && mpg(ps) >= t.SixthMinMPG {
 			sixth = append(sixth, cand{ps, p, ps.prod()})
 		}
@@ -224,7 +216,8 @@ func (lg *League) computeLeagueAwards() {
 		sortCands(cs)
 		return awardOf(cs[0].ps)
 	}
-	a.ROY, a.DPOY, a.SixthMan, a.MIP = pick(rookies), pick(dpoy), pick(sixth), pick(mip)
+	a.ROY, a.SixthMan, a.MIP = pick(rookies), pick(sixth), pick(mip)
+	lg.defensiveAwards(all, pa)
 
 	sortCands(rookies)
 	a.AllRookie = nil
@@ -358,7 +351,8 @@ func (lg *League) PlayerAwards(playerID int) []PlayerAward {
 	for i := len(lg.Records) - 1; i >= 0; i-- {
 		rec := lg.Records[i]
 		a := Awards{MVP: rec.MVP, ScoringLeader: rec.ScoringLeader, FinalsMVP: rec.FinalsMVP, ROY: rec.ROY,
-			DPOY: rec.DPOY, SixthMan: rec.SixthMan, MIP: rec.MIP, AllLeague: rec.AllLeague, AllRookie: rec.AllRookie}
+			DPOY: rec.DPOY, SixthMan: rec.SixthMan, MIP: rec.MIP, AllLeague: rec.AllLeague, AllRookie: rec.AllRookie,
+			AllDefensive: rec.AllDefensive}
 		for _, t := range awardTitles(&a, playerID) {
 			out = append(out, PlayerAward{rec.Year, t})
 		}
@@ -379,4 +373,168 @@ func (lg *League) CurrentAwards() (year int, a Awards, ok bool) {
 		}
 	}
 	return s.Year, s.Awards, true
+}
+
+// DefenseTuning holds every number behind the Defensive Player of the Year and
+// the All-Defensive teams (modelled on the NBA: games rule, a voting panel).
+var DefenseTuning = struct {
+	// Eligible: games >= round(MinGameShare * his team's games played), and at
+	// least MinMPG minutes a game. MinGameShare is 65 of 82.
+	MinGameShare, MinMPG float64
+	// Weights of the z-scores: team defence (his team's points allowed, lower is
+	// better), man/rim defence (defended FG% below the league's, shrunk by
+	// attempts: x DFGA/(DFGA+ShrinkDFGA); PF and C count RimBigMult times, since
+	// the sim does not split defended shots by area), stocks (steals + blocks +
+	// DeflStockW x deflections, per 36 minutes), visible defensive attributes
+	// (mean of the best two of InteriorD, PerimeterD, Steal, Block), availability
+	// (minutes played over the season).
+	WTeam, WMan, WStocks, WAttr, WAvail float64
+	ShrinkDFGA, RimBigMult, DeflStockW  float64
+	// Panel: Voters each rank three (5/3/1 points) from score + normal noise of
+	// VoterSD z; TopSaved players keep first-place votes and points in the award.
+	Voters, TopSaved int
+	VoterSD          float64
+	// AllDefTeams teams of AllDefSize, taken in order of panel points.
+	AllDefTeams, AllDefSize int
+}{
+	MinGameShare: 65.0 / 82, MinMPG: 20,
+	WTeam: 0.30, WMan: 0.25, WStocks: 0.20, WAttr: 0.15, WAvail: 0.10,
+	ShrinkDFGA: 500, RimBigMult: 1.5, DeflStockW: 0.5,
+	Voters: 100, TopSaved: 5, VoterSD: 0.35,
+	AllDefTeams: 2, AllDefSize: 5,
+}
+
+const defenseStream = 170000
+
+// DefVote is one line of the Defensive Player of the Year voting.
+type DefVote struct {
+	PlayerID      int
+	Name          string
+	TeamID        int
+	First, Points int
+}
+
+// zScores returns (v - mean) / sd (sd 0 gives zeros).
+func zScores(v []float64) []float64 {
+	n := float64(len(v))
+	out := make([]float64, len(v))
+	if len(v) == 0 {
+		return out
+	}
+	m := 0.0
+	for _, x := range v {
+		m += x
+	}
+	m /= n
+	sd := 0.0
+	for _, x := range v {
+		sd += (x - m) * (x - m)
+	}
+	sd = math.Sqrt(sd / n)
+	if sd == 0 {
+		return out
+	}
+	for i, x := range v {
+		out[i] = (x - m) / sd
+	}
+	return out
+}
+
+// defScore is each eligible player's weighted z-score (see DefenseTuning).
+func (lg *League) defensiveAwards(all []cand, pa []float64) {
+	s := lg.Season
+	t := &DefenseTuning
+	a := &s.Awards
+	a.DPOY, a.DPOYVotes, a.AllDefensive = Award{}, nil, nil
+	var lgM, lgA int
+	for _, c := range all {
+		lgM += c.ps.DFGM
+		lgA += c.ps.DFGA
+	}
+	lgDFG := 0.0
+	if lgA > 0 {
+		lgDFG = float64(lgM) / float64(lgA)
+	}
+	var el []cand
+	var team, man, stocks, attr, avail []float64
+	for _, c := range all {
+		ps, p := c.ps, c.p
+		if ps.GP == 0 || ps.TeamID < 0 || ps.TeamID >= NumTeams || mpg(ps) < t.MinMPG {
+			continue
+		}
+		if float64(ps.GP) < math.Round(t.MinGameShare*float64(s.Wins[ps.TeamID]+s.Losses[ps.TeamID])) {
+			continue
+		}
+		el = append(el, c)
+		team = append(team, -pa[ps.TeamID])
+		m := 0.0
+		if ps.DFGA > 0 {
+			m = (lgDFG - ps.DFGPct()) * float64(ps.DFGA) / (float64(ps.DFGA) + t.ShrinkDFGA)
+		}
+		if np := p.NatPos(); np == PF || np == C {
+			m *= t.RimBigMult
+		}
+		man = append(man, m)
+		stocks = append(stocks, 36*(float64(ps.Stl+ps.Blk)+t.DeflStockW*float64(ps.Defl))/math.Max(1, float64(ps.Min)))
+		v := []float64{float64(p.AttrOf(AttrInteriorD)), float64(p.AttrOf(AttrPerimeterD)), float64(p.AttrOf(AttrSteal)), float64(p.AttrOf(AttrBlock))}
+		sort.Float64s(v)
+		attr = append(attr, (v[2]+v[3])/2)
+		avail = append(avail, float64(ps.Min))
+	}
+	if len(el) == 0 {
+		return
+	}
+	zt, zm, zs, za, zv := zScores(team), zScores(man), zScores(stocks), zScores(attr), zScores(avail)
+	score := make([]float64, len(el))
+	for i := range el {
+		score[i] = t.WTeam*zt[i] + t.WMan*zm[i] + t.WStocks*zs[i] + t.WAttr*za[i] + t.WAvail*zv[i]
+	}
+	points := make([]int, len(el))
+	first := make([]int, len(el))
+	r := NewRNG(mix64(lg.Seed, defenseStream, uint64(s.Year)))
+	noisy := make([]float64, len(el))
+	idx := make([]int, len(el))
+	for v := 0; v < t.Voters; v++ {
+		for i := range el {
+			noisy[i] = score[i] + r.Normal(0, t.VoterSD)
+			idx[i] = i
+		}
+		sort.SliceStable(idx, func(x, y int) bool { return noisy[idx[x]] > noisy[idx[y]] })
+		for k, pts := range [3]int{5, 3, 1} {
+			if k < len(idx) {
+				points[idx[k]] += pts
+				if k == 0 {
+					first[idx[k]]++
+				}
+			}
+		}
+	}
+	order := make([]int, len(el))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(x, y int) bool {
+		i, j := order[x], order[y]
+		if points[i] != points[j] {
+			return points[i] > points[j]
+		}
+		if score[i] != score[j] {
+			return score[i] > score[j]
+		}
+		return el[i].ps.PlayerID < el[j].ps.PlayerID
+	})
+	a.DPOY = awardOf(el[order[0]].ps)
+	for k := 0; k < len(order) && k < t.TopSaved; k++ {
+		ps := el[order[k]].ps
+		a.DPOYVotes = append(a.DPOYVotes, DefVote{ps.PlayerID, ps.Name, ps.TeamID, first[order[k]], points[order[k]]})
+	}
+	for k := 0; k < t.AllDefTeams; k++ {
+		var row []Award
+		for j := k * t.AllDefSize; j < (k+1)*t.AllDefSize && j < len(order); j++ {
+			row = append(row, awardOf(el[order[j]].ps))
+		}
+		if len(row) > 0 {
+			a.AllDefensive = append(a.AllDefensive, row)
+		}
+	}
 }

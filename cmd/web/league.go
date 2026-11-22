@@ -29,6 +29,7 @@ func statLine(ps *engine.PlayerSeason) any {
 	}
 	return M{"gp": ps.GP, "mpg": float64(ps.Min) / float64(ps.GP), "ppg": ps.PPG(), "rpg": ps.RPG(), "apg": ps.APG(),
 		"spg": ps.SPG(), "bpg": ps.BPG(), "stl": ps.Stl, "blk": ps.Blk,
+		"defl": ps.Defl, "dpg": ps.DPG(), "dfga": ps.DFGA, "dfgm": ps.DFGM, "dfgPct": pctOf(ps.DFGM, ps.DFGA),
 		"tpg": float64(ps.Tov) / float64(ps.GP), "fg": pctOf(ps.FGM, ps.FGA), "tp": pctOf(ps.TPM, ps.TPA), "ft": pctOf(ps.FTM, ps.FTA)}
 }
 
@@ -102,10 +103,11 @@ func (s *server) teamPage(r *http.Request) (any, error) {
 	}
 	for _, p := range t.Roster {
 		row := M{"id": p.ID, "name": p.Name, "age": p.Age, "pos": p.PosLabel(), "ovr": p.Overall(), "pot": p.Potential,
-			"starter": starters[p.ID], "gp": 0, "mpg": 0.0, "ppg": 0.0, "rpg": 0.0, "apg": 0.0, "spg": 0.0, "bpg": 0.0}
+			"starter": starters[p.ID], "gp": 0, "mpg": 0.0, "ppg": 0.0, "rpg": 0.0, "apg": 0.0, "spg": 0.0, "bpg": 0.0, "dpg": 0.0}
 		if ps := lg.Season.Stats[p.ID]; ps != nil && ps.GP > 0 {
 			row["gp"], row["mpg"], row["ppg"], row["rpg"], row["apg"] = ps.GP, float64(ps.Min)/float64(ps.GP), ps.PPG(), ps.RPG(), ps.APG()
-			row["spg"], row["bpg"] = ps.SPG(), ps.BPG()
+			row["spg"], row["bpg"], row["dpg"] = ps.SPG(), ps.BPG(), ps.DPG()
+			row["defl"], row["dfga"], row["dfgm"], row["dfgPct"] = ps.Defl, ps.DFGA, ps.DFGM, pctOf(ps.DFGM, ps.DFGA)
 		}
 		addInjury(row, p)
 		addContract(row, p)
@@ -183,7 +185,8 @@ func (s *server) player(r *http.Request) (any, error) {
 	career := []M{}
 	for _, c := range lg.Careers[p.ID] {
 		career = append(career, M{"year": c.Year, "team": s.team(c.TeamID), "age": c.Age, "ovr": c.Overall, "pot": c.Potential,
-			"gp": c.GP, "ppg": c.PPG, "rpg": c.RPG, "apg": c.APG, "spg": c.SPG, "bpg": c.BPG})
+			"gp": c.GP, "ppg": c.PPG, "rpg": c.RPG, "apg": c.APG, "spg": c.SPG, "bpg": c.BPG,
+			"dpg": c.DPG, "dfga": c.DFGA, "dfgm": c.DFGM, "dfgPct": pctOf(c.DFGM, c.DFGA)})
 	}
 	out := M{"id": p.ID, "name": p.Name, "age": p.Age, "pos": p.PosLabel(), "ovr": p.Overall(), "pot": p.Potential,
 		"status": status, "team": team, "role": p.ScoringRole(), "usage": p.ShotUsage(),
@@ -299,7 +302,7 @@ func (s *server) boxDTO(b *engine.Box, id string) M {
 		lines := []M{}
 		for _, l := range bt.Lines {
 			lines = append(lines, M{"id": l.PlayerID, "name": l.Name, "pos": l.Pos, "min": l.Min, "pts": l.Pts, "reb": l.Reb,
-				"ast": l.Ast, "tov": l.Tov, "stl": l.Stl, "blk": l.Blk, "fgm": l.FGM, "fga": l.FGA, "tpm": l.TPM, "tpa": l.TPA, "ftm": l.FTM, "fta": l.FTA})
+				"ast": l.Ast, "tov": l.Tov, "stl": l.Stl, "blk": l.Blk, "defl": l.Defl, "dfga": l.DFGA, "dfgm": l.DFGM, "fgm": l.FGM, "fga": l.FGA, "tpm": l.TPM, "tpa": l.TPA, "ftm": l.FTM, "fta": l.FTA})
 		}
 		teams = append(teams, M{"team": s.team(bt.TeamID), "score": bt.Score, "lines": lines})
 	}
@@ -357,7 +360,7 @@ func (s *server) history(r *http.Request) (any, error) {
 		rec := s.lg.Records[i]
 		row := M{"year": rec.Year, "champion": s.team(rec.Champion), "mvp": s.award(rec.MVP),
 			"finalsMvp": s.award(rec.FinalsMVP), "scoringLeader": s.award(rec.ScoringLeader), "finals": nil,
-			"awards": s.awardsFrom(rec.ROY, rec.DPOY, rec.SixthMan, rec.MIP, rec.Coach, rec.AllLeague, rec.AllRookie)}
+			"awards": s.awardsFrom(rec.ROY, rec.DPOY, rec.SixthMan, rec.MIP, rec.Coach, rec.AllLeague, rec.AllRookie, rec.AllDefensive, rec.DPOYVotes)}
 		for _, sr := range rec.Series {
 			if sr.Round == 4 && sr.Done {
 				row["finals"] = M{"winner": s.team(sr.Winner), "loser": s.team(sr.High + sr.Low - sr.Winner),

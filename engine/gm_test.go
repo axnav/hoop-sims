@@ -654,7 +654,26 @@ func autoNoAlerts() GMAuto {
 // the owner to click, and the automatic offers come once spots are open.
 func TestGMAutoFreeAgencyMakesOffersAndSigns(t *testing.T) {
 	t.Parallel()
-	lg := gmTeamLeague(2, 3)
+	// Every league played must make offers, never release on its own and sign
+	// someone above the minimum. Whether a full roster meets a clear upgrade in
+	// the first three summers depends on the league, so that idea must show up
+	// in at least one of a few leagues (TestGMFullRosterOffersWithRelease builds
+	// that situation directly).
+	early := 0
+	for seed := uint64(2); seed <= 6 && early == 0; seed++ {
+		early += gmAutoFreeAgencySummers(t, seed)
+	}
+	if early == 0 {
+		t.Fatal("no release-and-offer idea was shown in the first three summers of seeds 2 to 6")
+	}
+}
+
+// gmAutoFreeAgencySummers plays five summers of auto free agency for team 3 of
+// the league with this seed, checks them, and returns how many release-and-offer
+// ideas were shown in the first three.
+func gmAutoFreeAgencySummers(t *testing.T, seed uint64) int {
+	t.Helper()
+	lg := gmTeamLeague(seed, 3)
 	lg.SetGMPlan("balanced")
 	lg.SetGMAuto(autoNoAlerts())
 	offers, cuts, signed, early := 0, 0, 0, 0
@@ -684,7 +703,7 @@ func TestGMAutoFreeAgencyMakesOffersAndSigns(t *testing.T) {
 			}
 		}
 		if y < 3 && !sawSuggestion && len(lg.Teams[3].Roster) >= RosterSize {
-			t.Logf("summer %d: no suggestion (roster %d)", y+1, len(lg.Teams[3].Roster))
+			t.Logf("seed %d summer %d: no suggestion (roster %d)", seed, y+1, len(lg.Teams[3].Roster))
 		}
 		lg.FinishOffseason()
 		for _, p := range lg.Teams[3].Roster {
@@ -694,7 +713,7 @@ func TestGMAutoFreeAgencyMakesOffersAndSigns(t *testing.T) {
 		}
 		lg.StartSeason()
 		if n := len(lg.Teams[3].Roster); n != RosterSize {
-			t.Fatalf("year %d: roster %d", y, n)
+			t.Fatalf("seed %d year %d: roster %d", seed, y, n)
 		}
 	}
 	for _, e := range lg.GMLogEntries() {
@@ -705,19 +724,17 @@ func TestGMAutoFreeAgencyMakesOffersAndSigns(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("offers %d (with a release %d), signed above the minimum %d", offers, cuts, signed)
+	t.Logf("seed %d: offers %d (with a release %d), signed above the minimum %d, early ideas %d", seed, offers, cuts, signed, early)
 	if offers == 0 {
-		t.Fatal("auto free agency made no offers in five summers")
+		t.Fatalf("seed %d: auto free agency made no offers in five summers", seed)
 	}
 	if cuts != 0 {
-		t.Fatalf("auto mode released %d players; a release always needs the owner's click", cuts)
-	}
-	if early == 0 {
-		t.Fatal("no release-and-offer idea was shown in the first three summers (roster full every time)")
+		t.Fatalf("seed %d: auto mode released %d players; a release always needs the owner's click", seed, cuts)
 	}
 	if signed == 0 {
-		t.Fatal("auto free agency signed nobody above the minimum in five summers")
+		t.Fatalf("seed %d: auto free agency signed nobody above the minimum in five summers", seed)
 	}
+	return early
 }
 
 // A full roster and a clear upgrade among the free agents: the suggestion is

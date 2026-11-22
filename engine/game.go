@@ -4,15 +4,15 @@ import "math"
 
 // Tunable constants for the possession model.
 const (
-	baseTov       = 0.1255
+	baseTov       = 0.1155
 	foulChance    = 0.24
 	ftBase        = 0.757
 	assistChance  = 0.80
 	orebBase      = 0.253
 	homeEdge      = 0.0155
-	baseInside    = 0.600
-	baseMid       = 0.432
-	baseThree     = 0.348
+	baseInside    = 0.603
+	baseMid       = 0.435
+	baseThree     = 0.351
 	midShotWeight = 0.45
 	threeShotWt   = 0.93
 	possMean      = 98.0
@@ -46,7 +46,7 @@ var GameTuning = GameTuningT{
 	GambleMid: 46,
 	TovHandle: 0.0008, // per point of Ball Handle over 60 (lowers)
 	// Steals: share of turnovers that are steals = StealShare + StealShareCoef*(team Steal-60).
-	StealShare: 0.50, StealShareCoef: 0.004,
+	StealShare: 0.47, StealShareCoef: 0.004,
 	GambleOpen: 0.0002, // a gambling defence gives up this much make chance per point over GambleMid
 	// Blocks: share of missed inside shots = BlockShare + BlockShareCoef*(team Block-60);
 	// the same team Block lowers inside make chance by BlockMake per point.
@@ -61,6 +61,16 @@ var GameTuning = GameTuningT{
 	StaminaBase: 33, StaminaPerPt: 0.25, FatiguePerMin: 0.0015,
 	// Speed: possessions per game added per point of team Speed over SpeedMid.
 	SpeedPace: 0.05, SpeedMid: 60,
+	// Matchups (HANDOFF 26): defence on a shot = MatchupShare x the matchup defender's
+	// PerimeterD/InteriorD + the rest from the team's help defence; steals and blocks
+	// weight the matchup defender MatchupCredit times.
+	MatchupShare: 0.5, MatchupCredit: 2.0,
+	// Deflections: chance per shot attempt from the matchup defender =
+	// DeflBase + DeflSteal*(Steal-60) + DeflGamble*(Gamble-GambleMid) + DeflPer*(PerimeterD-60).
+	// A deflection is a steal with probability DeflStealShare; otherwise the shot
+	// loses DeflectionPenalty of make chance.
+	DeflBase: 0.060, DeflSteal: 0.0005, DeflGamble: 0.0002, DeflPer: 0.0003,
+	DeflStealShare: 0.15, DeflectionPenalty: 0.03,
 }
 
 // GameTuningT is the shape of GameTuning.
@@ -74,6 +84,9 @@ type GameTuningT struct {
 	StrengthReb                                                   float64
 	PassTend, PassVisionShare                                     float64
 	StaminaBase, StaminaPerPt, FatiguePerMin, SpeedPace, SpeedMid float64
+	MatchupShare, MatchupCredit                                   float64
+	DeflBase, DeflSteal, DeflGamble, DeflPer                      float64
+	DeflStealShare, DeflectionPenalty                             float64
 }
 
 var minutesByRank = [RosterSize]int{35, 34, 32, 30, 28, 22, 18, 14, 10, 8, 5, 4, 0}
@@ -84,6 +97,7 @@ type StatLine struct {
 	Pts, Reb, Ast, Tov           int
 	FGM, FGA, TPM, TPA, FTM, FTA int
 	Stl, Blk, OReb               int // phase 3 (HANDOFF section 24); OReb is the offensive part of Reb
+	Defl, DFGA, DFGM             int // HANDOFF 26: deflections; shots taken (and made) by the man he guarded
 }
 
 type TeamBox struct {
@@ -156,8 +170,16 @@ type side struct {
 	steal, block                                                 float64 // team Steal and Block ratings
 	gamble, foulT                                                float64 // team Steal Gamble and Foul tendencies
 	home                                                         bool
-	rec                                                          *recorder
-	bd                                                           *sideBadges
+	// Matchups: slot (0..4 = PG..C) of each player, minutes weights of the
+	// players who cover each slot, per-player defender values, deflection chance.
+	slotOf         []int
+	slotW          [5][]float64
+	intA, perA     []float64
+	deflP          []float64
+	intRaw, perRaw float64 // team averages before badges and coach (matchup values are raw)
+	credBuf        []float64
+	rec            *recorder
+	bd             *sideBadges
 	// From the coach and the system (coach.go, system.go); all zero or the
 	// plain constants without a league.
 	teamAdd float64 // make-chance nudge: coach Offense and team fit, against the league mean
@@ -253,6 +275,8 @@ func newSide(lg *League, t *Team, home bool) *side {
 		dreb += fm * db
 		intD += fm * a(AttrInteriorD)
 		perD += fm * a(AttrPerimeterD)
+		s.intA = append(s.intA, a(AttrInteriorD))
+		s.perA = append(s.perA, a(AttrPerimeterD))
 		stl += fm * sv
 		blk += fm * bv
 		gam += fm * sg
@@ -260,6 +284,15 @@ func newSide(lg *League, t *Team, home bool) *side {
 		speed += fm * a(AttrSpeed)
 	}
 	s.defense = def/totMin + s.bd.defT
+	s.intRaw, s.perRaw = intD/totMin, perD/totMin
+	s.seatMatchups(t, pms)
+	for i := range pms {
+		a := pms[i].Player.simAttr
+		g := &GameTuning
+		d := g.DeflBase + g.DeflSteal*(a(AttrSteal)-60) + g.DeflGamble*(pms[i].Player.simTend(TendStealGamble)-g.GambleMid) + g.DeflPer*(s.perA[i]-60)
+		s.deflP = append(s.deflP, math.Min(0.4, math.Max(0, d)))
+	}
+	s.credBuf = make([]float64, len(pms))
 	s.rebound = reb / totMin
 	s.drebound = dreb / totMin
 	s.intD = intD/totMin + s.bd.defT
@@ -356,13 +389,31 @@ func possession(r *RNG, off, def *side, clutch bool) {
 	for attempt := 0; attempt < 3; attempt++ {
 		si := r.PickWeighted(off.shootW)
 		sl := off.box.Lines[si]
+		// Matchup: the defender who guards him (by slot), and whether he got a hand on the ball.
+		di := r.PickWeighted(def.slotW[off.slotOf[si]])
+		dl := def.box.Lines[di]
+		deflected := false
+		if r.Chance(def.deflP[di]) {
+			dl.Defl++
+			if r.Chance(g.DeflStealShare) {
+				dl.Stl++
+				sl.Tov++
+				if off.rec != nil {
+					off.rec.add(off, si, EvTov, 0, -1)
+				}
+				return
+			}
+			deflected = true
+		}
 
 		tov := baseTov + (def.defense-60)*g.TovDef + (def.steal-60)*g.TovSteal + (def.gamble-g.GambleMid)*g.TovGamble -
 			(off.handle[si]-60)*g.TovHandle - off.bd.tovCut[si] + def.bd.stealT
 		if r.Chance(tov) {
 			sl.Tov++
 			if r.Chance(g.StealShare + g.StealShareCoef*(def.steal-60)) {
-				def.box.Lines[r.PickWeighted(def.stlW)].Stl++
+				c := def.pickCredit(r, def.stlW, di)
+				def.box.Lines[c].Stl++
+				def.box.Lines[c].Defl++ // a steal is a deflection that was caught
 			}
 			if off.rec != nil {
 				off.rec.add(off, si, EvTov, 0, -1)
@@ -393,11 +444,11 @@ func possession(r *RNG, off, def *side, clutch bool) {
 		pts := 2
 		switch kind {
 		case 0:
-			base, skill, defN = baseInside, off.inSkill[si], def.intD
+			base, skill, defN = baseInside, off.inSkill[si], def.intD+g.MatchupShare*(def.intA[di]-def.intRaw)
 		case 1:
-			base, skill, defN = baseMid, off.midSkill[si], def.perD
+			base, skill, defN = baseMid, off.midSkill[si], def.perD+g.MatchupShare*(def.perA[di]-def.perRaw)
 		default:
-			base, skill, defN, pts = baseThree, off.thrSkill[si], def.perD, 3
+			base, skill, defN, pts = baseThree, off.thrSkill[si], def.perD+g.MatchupShare*(def.perA[di]-def.perRaw), 3
 		}
 		p := base + (skill-60)*skillCoef - (defN-60)*defCoef - off.fatigue[si] - (def.gamble-g.GambleMid)*g.GambleOpen
 		if off.home {
@@ -410,12 +461,17 @@ func possession(r *RNG, off, def *side, clutch bool) {
 		if kind == 0 {
 			p -= def.bd.rimT + (def.block-60)*g.BlockMake
 		}
+		if deflected {
+			p -= g.DeflectionPenalty
+		}
 		sl.FGA++
+		dl.DFGA++
 		if pts == 3 {
 			sl.TPA++
 		}
 		if r.Chance(p) {
 			sl.FGM++
+			dl.DFGM++
 			if pts == 3 {
 				sl.TPM++
 			}
@@ -439,7 +495,7 @@ func possession(r *RNG, off, def *side, clutch bool) {
 		}
 
 		if kind == 0 && r.Chance(g.BlockShare+g.BlockShareCoef*(def.block-60)) {
-			def.box.Lines[r.PickWeighted(def.blkW)].Blk++
+			def.box.Lines[def.pickCredit(r, def.blkW, di)].Blk++
 		}
 		if off.rec != nil {
 			typ := EvMiss2
@@ -464,5 +520,90 @@ func possession(r *RNG, off, def *side, clutch bool) {
 			off.rec.add(def, ri, EvDReb, 0, -1)
 		}
 		return
+	}
+}
+
+// pickCredit picks the player credited with a steal or block: by weights w,
+// with the matchup defender di counting MatchupCredit times.
+func (s *side) pickCredit(r *RNG, w []float64, di int) int {
+	copy(s.credBuf, w)
+	s.credBuf[di] *= GameTuning.MatchupCredit
+	return r.PickWeighted(s.credBuf)
+}
+
+// seatMatchups gives every player on this side a defensive slot (0..4 =
+// PG..C), used to match each opposing player with a defender.
+//   - The five starters hold the slots: a custom lineup lists them in slot
+//     order; the automatic five are seated by StarterSlots' rule (best total
+//     OverallAt over the five).
+//   - A bench player takes the slot of the starter whose minutes he covers: each
+//     slot has 48 - starter minutes to fill, and each bench player (most
+//     minutes first) goes to the slot with the most minutes still open.
+//
+// slotW[slot][i] is player i's minutes in that slot; a defender is drawn from
+// it by minutes. A side with fewer than five players spreads them round robin.
+func (s *side) seatMatchups(t *Team, pms []PlayerMinutes) {
+	n := len(pms)
+	s.slotOf = make([]int, n)
+	var open [5]float64
+	if n < 5 {
+		for i := range pms {
+			s.slotOf[i] = i % 5
+		}
+	} else {
+		custom := t.Lineup != nil
+		if custom {
+			for i := 0; i < 5; i++ {
+				if pms[i].Player.ID != t.Lineup.Starters[i] {
+					custom = false
+				}
+			}
+		}
+		if custom {
+			for i := 0; i < 5; i++ {
+				s.slotOf[i] = i
+			}
+		} else {
+			five := make([]*Player, 5)
+			for i := range five {
+				five[i] = pms[i].Player
+			}
+			seated := seatFive(five)
+			for slot, p := range seated {
+				for i := 0; i < 5; i++ {
+					if pms[i].Player == p {
+						s.slotOf[i] = slot
+					}
+				}
+			}
+		}
+		for i := 0; i < 5; i++ {
+			open[s.slotOf[i]] = float64(TeamMinutes/5 - pms[i].Min)
+		}
+		for i := 5; i < n; i++ {
+			best := 0
+			for k := 1; k < 5; k++ {
+				if open[k] > open[best] {
+					best = k
+				}
+			}
+			s.slotOf[i] = best
+			open[best] -= float64(pms[i].Min)
+		}
+	}
+	for k := range s.slotW {
+		s.slotW[k] = make([]float64, n)
+		sum := 0.0
+		for i, pm := range pms {
+			if s.slotOf[i] == k {
+				s.slotW[k][i] = float64(pm.Min)
+				sum += float64(pm.Min)
+			}
+		}
+		if sum == 0 { // an empty slot: anyone may cover it, by minutes
+			for i, pm := range pms {
+				s.slotW[k][i] = float64(pm.Min) + 1e-9
+			}
+		}
 	}
 }
