@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:browser": "node build-browser.mjs",
+    "serve:browser": "node serve-browser.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

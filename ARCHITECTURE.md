@@ -61,6 +61,7 @@ Your shell may need `export PATH="/usr/local/bin:$PATH"`. Run everything from th
 | Task | Command |
 |---|---|
 | Build the front end (once, and after any UI change) | `cd web && npm install && npm run build` (runs `tsc --noEmit && vite build`, output in `web/dist`) |
+| Build the browser edition (static files, no server; see section 17) | `cd web && npm run build:browser` (output in `web/dist-browser`), then `npm run serve:browser` and open http://127.0.0.1:8097/hoop-sims/ |
 | Run the game | `go run ./cmd/web`, then open http://localhost:8080 |
 | Front-end dev server | `cd web && npm run dev` (Vite), and in another terminal `go run ./cmd/web -port 8095` |
 | All Go checks | `go vet ./... && go test ./... -count=1` |
@@ -218,7 +219,7 @@ Hooks outside `owner.go`: `GenerateLeague` creates `League.Owner`; `StartSeason`
 
 | File | Owns | Main exports | Tunable |
 |---|---|---|---|
-| `save.go` | JSON save and load with version upgrades | `Save`, `Load`, `SaveVersion`, `SavePath`, `saveUpgrades` | none |
+| `save.go` | JSON save and load with version upgrades | `Save`, `Load`, `Encode`, `Decode` (the same without a file), `SaveVersion`, `SavePath`, `saveUpgrades` | none |
 
 ### Real data
 
@@ -467,7 +468,7 @@ All routes are registered in `routes()` in `cmd/web/main.go`. "Needs league" rou
 | POST | `/api/load` | Load the save file | `load` (main.go) |
 | POST | `/api/save` | Write the save file | `save` (main.go) |
 | GET | `/api/state` | Phase, day, `realSeason` (0 for a fictional league), record, next game, last result, payroll summary, `nextAction` and `actions`, `owner:{trust,label,fired,alert}` (alert = the newest warn or bad owner message of the current week, else null) | `state` (state.go) |
-| POST | `/api/sim` | Sim days: `{days, toEnd, auto}`; returns day results, standings strip, new state, optional `pause` `{reason, text}` (reasons `deadline`, `offer`, and `assistant` when the GM trade-alert switch is on and a new trade idea appears; text is the idea's title). `state` also has `gm: {count}` | `sim` (state.go) |
+| POST | `/api/sim` | Sim days: `{days, toEnd, auto}`; returns day results, standings strip, new state, optional `pause` `{reason, text}` (reasons `deadline`, `offer`, and `assistant` when the GM trade-alert switch is on and a new trade idea appears; text is the idea's title). `state` also has `gm: {count}`, left out when `auto` is true (it costs more than simming the day; the app refetches the state when the sim window closes) | `sim` (state.go) |
 | GET | `/api/standings` | Conference standings | `standings` (league.go) |
 | GET | `/api/leaders` | Top 10 in points, rebounds, assists; optional `?badge=<key>` keeps only players with that badge (unknown key: 400) | `leaders` (league.go) |
 | GET | `/api/badges` | Badge catalogue `{badges:[{key,name,group,kind,rule,effect}]}` | `badgeCatalogue` (badges.go) |
@@ -643,6 +644,7 @@ Two packages have tests; `cmd/sim`, `cmd/realcheck` and the whole of `web/` have
 | `cmd/web/owner_test.go` | `TestOwnerAPI`: shape and types of `GET /api/owner`, state key, options round trip, budget on the user's team page only, the fired flow (409 on the offseason steps, three jobs, 400 for a wrong team, 409 when not fired), `checkNoImpact` on everything |
 | `engine/awards_test.go` | Awards deterministic; every winner meets his rule (rookie, Sixth Man outside the top five by minutes, Most Improved really improved, All-League 2 G / 2 F / 1 C with nobody twice); `PlayerAwards`, `CurrentAwards`; an old-style save without the new fields loads and plays on. |
 | `engine/news_test.go` | Trimming to `Kept` with rising IDs, story content, `NewsFor` filters, and that the feed does not change results for a seed. |
+| `cmd/web/store_test.go` | `TestMemoryStoreRoundTrip` (new, sim, save, load with the save kept in memory; real mode refused), `TestAutoSimSkipsAssistantCount` (no `gm` in an `auto` sim; same league either way). |
 | `cmd/web/news_test.go` | `TestNewsAndAwardsAPI`: shape of `/api/news`, the eight filters, limit cap, 400s, `/api/history` awards and `current`, player `awards`; all through `checkNoImpact`. |
 | `cmd/web/assistant_test.go` | The trade assistant routes |
 | `cmd/web/finder_test.go` | The trade finder route: shape, filters, a returned deal executes, bad input |
@@ -717,3 +719,26 @@ The fictional league has no `RealID`, so it always uses generated avatars.
 
 **To refresh or extend.** `python3 -I data/real/phototool/photos.py --refresh-wikidata` re-runs the Wikidata query; a plain run then downloads anything new. It skips players who already have a file.
 
+## 17. Browser edition (static site, fictional league only)
+
+The same Go server compiled to WebAssembly, so the game runs on GitHub Pages with no server. Game rules, routes and screens are shared; nothing is duplicated.
+
+```
+page (React) --postMessage--> web/browser/worker.js --hoopRequest()--> cmd/web routes() --> engine/
+                                     |
+                                     +-- IndexedDB "hoopsim" (one save)
+```
+
+| File | Job |
+|---|---|
+| `cmd/web/main_native.go`, `cmd/web/main_js.go` | The two `main` functions, chosen by build tag (`!js` / `js && wasm`). The browser one exposes `hoopRequest`, `hoopSetSave`, `hoopGetSave`; `realDir` and `photoDir` are empty, so real mode is refused. |
+| `cmd/web/store.go` | Where the save lives: `fileStore` (default, `savePath`) or `memStore` (browser; the worker persists the bytes). |
+| `web/browser/worker.js` | Loads the wasm, answers requests strictly in order, saves to IndexedDB. Autosaves 3 s after the last change and when the page is hidden. |
+| `web/src/browserServer.ts` | Page side of the worker. `req` in `api.ts` uses it when `BROWSER_EDITION` (`VITE_BROWSER=1`) is set; the normal build does not ship it. |
+| `web/build-browser.mjs`, `web/serve-browser.mjs` | Build into `web/dist-browser` (base path `/hoop-sims/`, override with `VITE_BASE`; `404.html` is a copy of `index.html` so deep links work) and a local test server that behaves like GitHub Pages. |
+| `.github/workflows/pages.yml` | Builds and deploys on every push to `main`. Needs no private data. |
+
+- Only in this edition: a saved league is offered as "Continue saved game", starting a new one asks before replacing it, and Settings has "New league".
+- WebAssembly runs on one thread and is about six times slower than native. Avoid work per simmed day that the screen does not show.
+- The save in the visitor's browser holds everything, hidden numbers and true prospect values included, as `saves/league.json` always has. The API still never sends them.
+- Two tabs share one save; the last to save wins.

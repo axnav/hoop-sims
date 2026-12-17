@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api } from './api'
+import { api, BROWSER_EDITION } from './api'
 import { FlowProvider, useFlow } from './flow'
 import { TopBar } from './TopBar'
 import { PlayerDrawer } from './PlayerDrawer'
@@ -95,7 +95,7 @@ function Shell() {
 export default function App() {
   const meta = useQuery({ queryKey: ['meta'], queryFn: api.meta })
   if (meta.isError) return <ErrorBox error={meta.error} />
-  if (!meta.data) return <Spinner />
+  if (!meta.data) return BROWSER_EDITION ? <div className="flex flex-col items-center p-10 text-muted"><Spinner />The first visit downloads the game, about 4 MB.</div> : <Spinner />
   if (!meta.data.loaded) return <Start meta={meta.data} />
   return (
     <FlowProvider>

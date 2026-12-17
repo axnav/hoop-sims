@@ -23,7 +23,12 @@ func (s *server) userSeries() *engine.Series {
 
 // state is the single source for the app flow: phase, user summary and the
 // one action the Continue button performs.
-func (s *server) state() M {
+func (s *server) state() M { return s.stateWith(true) }
+
+// stateWith builds the state object. The assistant's suggestion count takes
+// longer than simming the day itself, so a multi-day sim leaves it out between
+// days; the screen asks for the full state when the sim window closes.
+func (s *server) stateWith(gmCount bool) M {
 	lg := s.lg
 	lg.EnsureDraftOffer() // draft night: a computer team may offer to trade up (once per user pick)
 	st := lg.Season
@@ -60,8 +65,10 @@ func (s *server) state() M {
 			"label": fmt.Sprintf("%s, game %d", engine.RoundName(sr.Round), g+1), "seriesMe": myWins, "seriesThem": oppWins}
 	}
 	out["next"] = next
-	gmTotal, _ := lg.GMCounts()
-	out["gm"] = M{"count": gmTotal}
+	if gmCount {
+		gmTotal, _ := lg.GMCounts()
+		out["gm"] = M{"count": gmTotal}
+	}
 	out["owner"] = s.ownerStateObj()
 	// last result
 	if b := lg.LastBox; b != nil {
@@ -240,7 +247,7 @@ func (s *server) sim(r *http.Request) (any, error) {
 			break
 		}
 	}
-	out := M{"days": days, "strip": s.strip(), "state": s.state(), "newOffers": created,
+	out := M{"days": days, "strip": s.strip(), "state": s.stateWith(!in.Auto), "newOffers": created,
 		"injuries": s.injuryLines(newInj), "development": dev}
 	if pause != nil {
 		out["pause"] = pause

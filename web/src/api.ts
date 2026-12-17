@@ -322,7 +322,25 @@ export class ApiError extends Error {
   }
 }
 
+// True in the browser edition (Go server compiled to WebAssembly, saves kept on this device).
+export const BROWSER_EDITION = import.meta.env.VITE_BROWSER === '1'
+
+// Browser edition: the Go server runs in a worker (see browserServer.ts).
+async function browserReq<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const { browserRequest } = await import('./browserServer')
+  let r: { status: number; body: string }
+  try {
+    r = await browserRequest(method, url, body !== undefined ? JSON.stringify(body) : undefined)
+  } catch (e) {
+    throw new ApiError(0, e instanceof Error ? e.message : 'Cannot reach the game engine')
+  }
+  const data = (() => { try { return JSON.parse(r.body) } catch { return {} } })()
+  if (r.status < 200 || r.status > 299) throw new ApiError(r.status, (data as { error?: string }).error ?? `Request failed (${r.status})`)
+  return data as T
+}
+
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+  if (BROWSER_EDITION) return browserReq<T>(method, url, body)
   let res: Response
   try {
     res = await fetch(url, {

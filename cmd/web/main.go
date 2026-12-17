@@ -4,10 +4,8 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -28,6 +26,7 @@ type server struct {
 	lg         *engine.League
 	reportSeen bool // the offseason report has been looked at; draft may start
 	savePath   string
+	store      store // where the save lives; nil means the file at savePath
 	realDir    string
 	photoDir   string
 	photos     map[string]string    // RealID -> file name, read once per game start or load
@@ -191,7 +190,7 @@ func (s *server) loadTeamLists() {
 func (s *server) meta(r *http.Request) (any, error) {
 	s.loadTeamLists()
 	return M{
-		"loaded": s.lg != nil, "realAvailable": len(s.realTeam) > 0, "saveExists": fileExists(s.savePath),
+		"loaded": s.lg != nil, "realAvailable": len(s.realTeam) > 0, "saveExists": s.saves().exists(),
 		"fictionalTeams": s.fictTeam, "realTeams": s.realTeam, "realSeasons": s.realSeasons, "conferences": confNames,
 	}, nil
 }
@@ -216,6 +215,9 @@ func (s *server) newGame(r *http.Request) (any, error) {
 	var lg *engine.League
 	switch in.Mode {
 	case "real":
+		if s.realDir == "" {
+			return nil, bad("the real league is not available in the browser edition")
+		}
 		if in.Season == 0 {
 			in.Season = 2011
 		}
@@ -239,7 +241,7 @@ func (s *server) newGame(r *http.Request) (any, error) {
 }
 
 func (s *server) load(r *http.Request) (any, error) {
-	lg, err := engine.Load(s.savePath)
+	lg, err := s.saves().read()
 	if err != nil {
 		return nil, bad("load failed: %v", err)
 	}
@@ -249,7 +251,7 @@ func (s *server) load(r *http.Request) (any, error) {
 }
 
 func (s *server) save(r *http.Request) (any, error) {
-	if err := s.lg.Save(s.savePath); err != nil {
+	if err := s.saves().write(s.lg); err != nil {
 		return nil, err
 	}
 	return M{"ok": true}, nil
@@ -361,16 +363,4 @@ func (s *server) routes() *http.ServeMux {
 	})
 	mux.HandleFunc("/", s.static)
 	return mux
-}
-
-func main() {
-	port := flag.Int("port", 8080, "port to listen on")
-	save := flag.String("save", engine.SavePath, "save file path")
-	web := flag.String("web", "web/dist", "built web app directory")
-	photos := flag.String("photos", "data/real/photos", "player photo directory (real-data league only)")
-	flag.Parse()
-	s := &server{savePath: *save, realDir: "data/real", photoDir: *photos, webDir: *web}
-	addr := fmt.Sprintf(":%d", *port)
-	log.Printf("listening on http://localhost%s", addr)
-	log.Fatal(http.ListenAndServe(addr, s.routes()))
 }

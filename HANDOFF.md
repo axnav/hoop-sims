@@ -4,7 +4,10 @@ Last full refresh: 2026-11-14. Sections 0, 7 and 10 updated 2026-11-22. Module `
 
 Legend: **verified** means a person or session ran it or read the code and saw it. **reported** means a helper said so and it was not re-run.
 
-## 0. Where things stand (2026-11-22), read this first
+## 0. Where things stand (2026-12-17), read this first
+
+**Work in progress: none. Browser edition published 2026-12-17 on the owner's word:** https://axnav.github.io/hoop-sims/ The whole game runs in the visitor's browser with no server, fictional league only (`ARCHITECTURE.md` section 17). Every push to `main` redeploys it through `.github/workflows/pages.yml`, so a push is now also a release: check the live game after one. The portfolio (separate repo) links to it.
+- `origin/main` was one commit behind until 2026-12-17 although this file said it was pushed; `89c8714` was pushed that day on the owner's word. Check with `git ls-remote`, not from memory.
 
 **`main` = `origin/main` (pushed 2026-11-22 with section 26: matchups, deflections, NBA-style Defensive Player of the Year; all tests pass).** Built and pushed 2026-11-20 to 2026-11-22 (details in sections 23 to 25 and the update log):
 - Real-data ratings that resemble real life at any start year (2011-2026): volume + per-minute value, injured regulars blended with earlier seasons, tuned to a 2K-style list written from memory (private `data/real/ref2k.csv`, `standing.csv`); `cmd/sim -mode realratings [-ref2k]`.
@@ -147,6 +150,8 @@ Everything below was built on 2026-11-14 unless noted. "Verified" means the main
 
 ## 4. Decisions made and why
 
+- **Browser edition through WebAssembly, not a hosted server** (owner, 2026-12-17). Free on GitHub Pages, every visitor gets their own league, and the rules stay in one place. Fictional league only, because `data/real/` is private.
+
 Owner decisions and standing preferences:
 - Simulation only. The default game is fictional. Real-data mode is for private local testing and must never ship (the data's licence is unclear; lookalike names were rejected because being identifiable, not spelling, is the legal risk).
 - Trade screen keeps its numbers and also shows plain tier labels. Teams negotiate (a mood and a concrete ask) instead of flatly refusing.
@@ -251,7 +256,7 @@ TypeScript + Vite + Tailwind + react-query in web/.
 3. Restate in two or three sentences what you understand the state to be, then continue the
    work in progress in section 0 (section 26 unless it is done) or ask me what is next.
 
-What exists: everything in HANDOFF.md section 3, plus (2026-11-20 to 22) real-life ratings
+What exists: everything in HANDOFF.md section 3, a browser edition (section 0), plus (2026-11-20 to 22) real-life ratings
 at any start year tuned to a 2K-style list, rookie growth and pedigree ceilings, set overall
 and sticky edited potential in commissioner mode, 22 attributes and 7 tendencies that the
 game sim reads (save version 5), steals/blocks/offensive rebounds in box scores, changing a
@@ -642,6 +647,13 @@ Owner's words: "we can make edits in the test files ... add the impact of steals
 5. **Checks:** league averages unchanged (`cmd/sim -mode sanity`: points ~110, FG 47%, 3P 36.6%, steals ~7.4, blocks ~4.7, deflections NBA-like ~14 per team); `realcheck` MAE no worse than 5.32 / 4.98; new: a strong perimeter defender lowers his man's FG% over many games (test); `TestTeamBalance` and `TestLongStability` pass unedited; save fields omitempty (version stays 5 unless RULES 4 says otherwise).
 
 ## Update log (newest first)
+
+### 2026-12-17, browser edition built, committed and published on the owner's word
+- Main session designed, reviewed and play-tested; a Sonnet helper wrote the first version. Main session then fixed two gaps in `worker.js` (a crashed engine left requests waiting forever; a failed autosave was dropped).
+- Speed: the assistant's suggestion count (`GMCounts`) was 74% of every simmed day. `POST /api/sim` with `auto: true` now leaves it out and the app refetches the state when the sim window closes. Helps the normal edition too. Same league either way (`TestAutoSimSkipsAssistantCount`).
+- Verified by the main session in the built-in browser on port 8097 (very busy machine): new league, all 16 nav pages, box score, autosave and refresh, full season, playoffs, draft after a mid-draft reload, free agency, season two, live game view, New league, replace warning, 375 px width. A season takes about 8 s of engine time in WebAssembly.
+- Checks: `go vet` clean for both targets; full `go test ./... -count=1` passes (cmd/web 10.751s, engine 160.301s); `npm run build` and `npm run build:browser` pass. The real-data tests skip in this worktree (no `data/real/` here).
+- Not tried: a real phone, Safari, Firefox, private browsing.
 
 ### 2026-11-22, matchups, deflections, NBA-style Defensive Player of the Year (section 26), committed and pushed on the owner's word
 - Main session researched how the NBA picks the DPOY (media panel, top three 5/3/1, 65-game rule, winners mostly rim protectors from top defences, All-Defensive teams positionless since 2024) and set the design; Sonnet helper built it. `MatchupShare` 0.5 (0.6 made balance outliers 11-71 and 72-10), `MatchupCredit` 2.0, deflection coefficients cut (stronger ones widened win spread). Inside-shot 1.5x weight applied as x1.5 for PF/C because defended shots are not split by area.

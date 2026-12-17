@@ -110,3 +110,30 @@ func TestLoadVersion2SaveGetsContracts(t *testing.T) {
 		}
 	}
 }
+
+func TestEncodeDecodeRoundTrip(t *testing.T) {
+	t.Parallel()
+	lg := GenerateLeague(5)
+	lg.StartSeason()
+	data, err := lg.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := got.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != string(again) {
+		t.Fatal("decode then encode changed the save")
+	}
+	if got.Version != SaveVersion {
+		t.Fatalf("version %d, want %d", got.Version, SaveVersion)
+	}
+	if _, err := Decode([]byte("not json")); err == nil {
+		t.Fatal("Decode accepted bad JSON")
+	}
+}

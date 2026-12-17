@@ -47,13 +47,18 @@ var saveUpgrades = []func(*League){
 	func(lg *League) { lg.ensureAttributes() },
 }
 
-// Save writes the whole league as JSON, creating the folder if needed.
-func (lg *League) Save(path string) error {
+// Encode stamps the save version, prunes lineups and returns the league as JSON.
+func (lg *League) Encode() ([]byte, error) {
 	lg.Version = SaveVersion
 	for _, t := range lg.Teams {
 		t.pruneLineup()
 	}
-	data, err := json.Marshal(lg)
+	return json.Marshal(lg)
+}
+
+// Save writes the whole league as JSON, creating the folder if needed.
+func (lg *League) Save(path string) error {
+	data, err := lg.Encode()
 	if err != nil {
 		return err
 	}
@@ -73,6 +78,11 @@ func Load(path string) (*League, error) {
 	if err != nil {
 		return nil, err
 	}
+	return Decode(data)
+}
+
+// Decode reads a league from saved JSON and upgrades it to the current version.
+func Decode(data []byte) (*League, error) {
 	lg := &League{}
 	if err := json.Unmarshal(data, lg); err != nil {
 		return nil, err

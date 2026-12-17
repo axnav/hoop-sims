@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api, type Options } from '../api'
+import { api, BROWSER_EDITION, type Options } from '../api'
 import { Card, ErrorBox, Page, Q } from '../ui'
 
 function Switch({ label, note, checked, disabled, onChange }: { label: string; note?: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
@@ -19,6 +19,20 @@ function Switch({ label, note, checked, disabled, onChange }: { label: string; n
         <label id={`${id}-l`} htmlFor={id} className="cursor-pointer font-semibold">{label}</label>
         {note && <div className="text-xs text-muted">{note}</div>}
       </div>
+    </div>
+  )
+}
+
+// Browser edition: save, then reload the page at the base path (the Start page).
+function NewLeague() {
+  const m = useMutation({
+    mutationFn: async () => { await api.save(); window.location.assign(import.meta.env.BASE_URL) },
+  })
+  return (
+    <div className="mt-6">
+      <button className="btn" disabled={m.isPending} onClick={() => m.mutate()}>New league</button>
+      <p className="mt-1 text-sm text-muted">Saves this league on this device, then goes back to the start page. Continue saved game returns to it.</p>
+      {m.isError && <div className="mt-2"><ErrorBox error={m.error} /></div>}
     </div>
   )
 }
@@ -49,6 +63,7 @@ export default function Settings() {
           </Card>
         )}</Q>
         <p className="mt-3 text-sm text-muted">The assistant GM has its own switches. <Link className="link text-accent" to="/assistant">Assistant settings</Link></p>
+        {BROWSER_EDITION && <NewLeague />}
         {save.isError && <div className="mt-2"><ErrorBox error={save.error} /></div>}
       </div>
     </Page>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
 import { FolderOpen, Loader2, Play } from 'lucide-react'
-import { api, type Meta } from '../api'
+import { api, BROWSER_EDITION, type Meta } from '../api'
 import { ErrorBox, TeamBadge } from '../ui'
 
 export default function Start({ meta }: { meta: Meta }) {
@@ -10,6 +10,7 @@ export default function Start({ meta }: { meta: Meta }) {
   const [mode, setMode] = useState<'fictional' | 'real'>('fictional')
   const [seed, setSeed] = useState('1')
   const [team, setTeam] = useState(0)
+  const [confirming, setConfirming] = useState(false) // browser edition: asked before replacing the saved league
   const seasons = meta.realSeasons ?? []
   const [season, setSeason] = useState(0)
   const picked = seasons.find((x) => x.season === season) ?? seasons[0]
@@ -29,6 +30,7 @@ export default function Start({ meta }: { meta: Meta }) {
     <div className="mx-auto max-w-5xl px-3 py-10 pb-28 min-[1000px]:px-5">
       <h1 className="text-5xl font-black tracking-tight">HOOP<span className="text-accent">SIM</span></h1>
       <p className="mt-1 text-muted">Pick a franchise and run it.</p>
+      {BROWSER_EDITION && <p className="mt-1 text-sm text-muted">Runs entirely in your browser. Your league is saved on this device.</p>}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <div className="flex overflow-hidden rounded-lg border border-line">
           <button className={`px-4 py-2 font-semibold ${mode === 'fictional' ? 'bg-accent text-black' : 'bg-panel'}`} onClick={() => { setMode('fictional'); setTeam(0) }}>Fictional league</button>
@@ -40,8 +42,8 @@ export default function Start({ meta }: { meta: Meta }) {
           <input className="w-24 rounded-md border border-line bg-panel px-2 py-1.5 text-ink" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} />
         </label>
         {meta.saveExists && (
-          <button className="btn ml-auto" disabled={load.isPending} onClick={() => load.mutate()}>
-            {load.isPending ? <Loader2 size={15} className="animate-spin" /> : <FolderOpen size={15} />} Load saved game
+          <button className={`btn ml-auto ${BROWSER_EDITION ? 'btn-accent px-5 py-2.5' : ''}`} disabled={load.isPending} onClick={() => load.mutate()}>
+            {load.isPending ? <Loader2 size={15} className="animate-spin" /> : <FolderOpen size={15} />} {BROWSER_EDITION ? 'Continue saved game' : 'Load saved game'}
           </button>
         )}
       </div>
@@ -73,8 +75,15 @@ export default function Start({ meta }: { meta: Meta }) {
           </div>
         </div>
       ))}
-      <div className="sticky bottom-3 z-10 mt-8 flex justify-end">
-        <button className="btn btn-accent px-6 py-3 text-base shadow-xl" disabled={create.isPending || !sel} onClick={() => create.mutate()}>
+      <div className="sticky bottom-3 z-10 mt-8 flex flex-col items-end gap-2">
+        {confirming && (
+          <div className="card flex flex-wrap items-center gap-3 p-3 shadow-xl" role="alertdialog" aria-label="Replace saved league">
+            <span>Starting a new league replaces the league saved on this device.</span>
+            <button className="btn" onClick={() => setConfirming(false)}>Cancel</button>
+            <button className="btn btn-accent" onClick={() => { setConfirming(false); create.mutate() }}>Replace and start</button>
+          </div>
+        )}
+        <button className="btn btn-accent px-6 py-3 text-base shadow-xl" disabled={create.isPending || !sel} onClick={() => (BROWSER_EDITION && meta.saveExists ? setConfirming(true) : create.mutate())}>
           {create.isPending ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Start as {sel?.fullName}
         </button>
       </div>

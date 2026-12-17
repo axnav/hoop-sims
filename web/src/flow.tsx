@@ -119,7 +119,7 @@ export function FlowProvider({ children }: { children: ReactNode }) {
   const closeSim = () => {
     const prev = qc.getQueryData<GameState>(['state'])
     setPlan(null)
-    qc.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'state' })
+    qc.invalidateQueries() // the state too: multi-day sims leave the assistant count out
     if (prev && prev.phase !== 'regular') nav(homeRoute(prev.phase))
   }
 
